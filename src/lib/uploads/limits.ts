@@ -1,0 +1,43 @@
+import { z } from "zod";
+
+/** Image upload limits shared by the client component and the server signer. */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+/** Cloudinary `allowed_formats` (enforced by Cloudinary because it is part of the signature). */
+export const ALLOWED_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp"] as const;
+/** Longest side kept on Cloudinary; larger images are scaled down on upload. */
+export const MAX_IMAGE_DIMENSION = 2000;
+
+/** Upload purposes; each maps to its own Cloudinary folder. */
+export const UPLOAD_FOLDERS = ["products", "rentals", "events", "vendor-applications", "payment-slips"] as const;
+export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
+
+/**
+ * Folders uploaded as Cloudinary `authenticated` assets: no public URL; the server hands
+ * out short-lived signed download links (`privateDownloadUrl`). Vendor NIC/BR documents (T-05)
+ * and subscription bank slips (T-06).
+ */
+export const PRIVATE_UPLOAD_FOLDERS: readonly UploadFolder[] = ["vendor-applications", "payment-slips"];
+
+export function isPrivateFolder(folder: UploadFolder): boolean {
+  return PRIVATE_UPLOAD_FOLDERS.includes(folder);
+}
+
+export const imageFileSchema = z.object({
+  type: z.enum(ALLOWED_IMAGE_TYPES, { error: "Only JPEG, PNG or WebP images are allowed." }),
+  size: z
+    .number()
+    .int()
+    .positive({ error: "The file is empty." })
+    .max(MAX_IMAGE_BYTES, { error: "Images must be 5 MB or smaller." }),
+});
+
+export const signUploadSchema = imageFileSchema.extend({
+  folder: z.enum(UPLOAD_FOLDERS),
+});
+
+/** First validation error for a file, or `null` when it is acceptable. */
+export function validateImageFile(file: { type: string; size: number }): string | null {
+  const parsed = imageFileSchema.safeParse({ type: file.type, size: file.size });
+  return parsed.success ? null : (parsed.error.issues[0]?.message ?? "Invalid image.");
+}

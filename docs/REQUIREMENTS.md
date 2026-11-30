@@ -1,0 +1,46 @@
+# acyncravers.lk — Requirements
+
+> Product decisions and data model. Tasks and status live in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> Original planning doc: [archive/PLAN-2026-11-23.md](archive/PLAN-2026-11-23.md).
+
+## Product
+Multi-vendor marketplace in Sri Lanka for EDM party and event essentials (t-shirts, sunglasses, hand fans, scarves, glow/LED, accessories), plus party-gear rentals (lights, sound) and admin-posted event listings.
+
+## Decisions (owner, 2026-11-23)
+| Area | Decision |
+|---|---|
+| Market | Sri Lanka only, LKR |
+| Platform revenue | Tiered monthly vendor subscription (Basic / Pro / Premium), no commission |
+| Subscription payment | PayHere recurring card **or** bank transfer (slip upload, admin verifies) |
+| Customer payment | PayHere online + Cash on Delivery |
+| Delivery | Each vendor ships and enters courier + tracking number |
+| Vendor onboarding | Application form (NIC/BR, shop details) → admin approval |
+| Rentals | Booking request: customer picks dates → vendor quotes/confirms → deposit |
+| Events | Admin-only, info-only (date, venue, lineup, poster, external ticket link) |
+| Checkout | Guest checkout + optional account |
+| Customer extras | Reviews & ratings, wishlist, SMS/email order updates, coupons |
+| Platforms | Responsive web only |
+| Look | Dark neon rave theme |
+| Rollout | Phased: 1 marketplace → 2 engagement → 3 rentals & events |
+
+## Planned stack
+Next.js (App Router) + TypeScript · Tailwind + shadcn/ui · PostgreSQL + Prisma · Auth.js · PayHere · Cloudinary (or R2) · Notify.lk / Text.lk SMS · Resend email · Vercel · Zod · Vitest + Playwright.
+
+## Data model
+- `User` (role `CUSTOMER|VENDOR|ADMIN`, phone, email) · `Address`
+- `Vendor` (shop name, slug, logo, NIC/BR no., docs, bank details, status `PENDING|APPROVED|REJECTED|SUSPENDED`)
+- `Plan` (name, monthly LKR price, max products, featured slots) · `Subscription` (vendor, plan, status, period end, method `PAYHERE|BANK`) · `SubscriptionPayment` (amount, slip URL, PayHere ref, verified by)
+- `Category` · `Product` · `ProductVariant` (size/colour, stock) · `ProductImage`
+- `Order` (customer or guest phone/email, method `PAYHERE|COD`, payment status) · `VendorOrder` (`PENDING→CONFIRMED→SHIPPED→DELIVERED|CANCELLED`, courier, tracking no.) · `OrderItem`
+- `RentalItem` (vendor, daily price, deposit, qty) · `RentalBooking` (dates, `REQUESTED→QUOTED→CONFIRMED→COMPLETED|DECLINED`, final price)
+- `Event` (title, date, venue, lineup, poster, ticket URL)
+- `Review` (verified purchase) · `WishlistItem` · `Coupon` (admin-wide or vendor-scoped, % or fixed, expiry, usage limit)
+
+Business rules:
+- One cart checkout = one `Order` + one `VendorOrder` per vendor.
+- A shop and its products are public only while the vendor is `APPROVED` with an active subscription; product count is capped by plan.
+
+## External accounts (owner)
+- PayHere merchant account (sandbox first; recurring billing enabled) + business registration
+- Notify.lk / Text.lk SMS account + sender ID
+- Domain acyncravers.lk DNS → Vercel

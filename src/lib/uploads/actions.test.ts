@@ -1,0 +1,55 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/guards", () => ({ requireUser: vi.fn() }));
+
+const { requireUser } = await import("@/lib/auth/guards");
+const { signImageUpload } = await import("./actions");
+
+const mockRequireUser = vi.mocked(requireUser);
+const ok = { folder: "products" as const, type: "image/png", size: 1024 };
+
+describe("signImageUpload", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRequireUser.mockResolvedValue({ id: "u1", name: null, email: "u@x.lk", role: "CUSTOMER" });
+    vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
+    vi.stubEnv("CLOUDINARY_API_KEY", "123");
+    vi.stubEnv("CLOUDINARY_API_SECRET", "abcd");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("requires a signed-in user", async () => {
+    mockRequireUser.mockRejectedValue(new Error("REDIRECT:/sign-in"));
+    await expect(signImageUpload(ok)).rejects.toThrow("REDIRECT:/sign-in");
+  });
+
+  it("signs a valid image into the user's folder", async () => {
+    const result = await signImageUpload(ok);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.upload.fields.folder).toBe("acyncravers/products/u1");
+  });
+
+  it("rejects oversize files", async () => {
+    const result = await signImageUpload({ ...ok, size: 5 * 1024 * 1024 + 1 });
+    expect(result).toEqual({ ok: false, error: "Images must be 5 MB or smaller." });
+  });
+
+  it("rejects wrong types", async () => {
+    const result = await signImageUpload({ ...ok, type: "image/gif" });
+    expect(result).toEqual({ ok: false, error: "Only JPEG, PNG or WebP images are allowed." });
+  });
+
+  it("rejects unknown folders", async () => {
+    const result = await signImageUpload({ ...ok, folder: "secrets" as never });
+    expect(result.ok).toBe(false);
+  });
+
+  it("reports missing configuration", async () => {
+    vi.stubEnv("CLOUDINARY_API_SECRET", "");
+    expect(await signImageUpload(ok)).toEqual({
+      ok: false,
+      error: "Image uploads are not configured yet.",
+    });
+  });
+});

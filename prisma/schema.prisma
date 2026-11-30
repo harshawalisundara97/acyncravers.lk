@@ -1,0 +1,621 @@
+// Phase 1 data model — see docs/REQUIREMENTS.md "Data model".
+// Money: LKR stored as integer cents (`*Cents` fields).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  CUSTOMER
+  VENDOR
+  ADMIN
+}
+
+enum VendorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum SubscriptionMethod {
+  PAYHERE
+  BANK
+}
+
+enum SubscriptionPaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum OrderPaymentMethod {
+  PAYHERE
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum VendorOrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// ---------- Users ----------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  phone         String?   @unique
+  image         String?
+  passwordHash  String?
+  role          Role      @default(CUSTOMER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts                     Account[]
+  sessions                     Session[]
+  addresses                    Address[]
+  vendor                       Vendor?
+  orders                       Order[]
+  verifiedSubscriptionPayments SubscriptionPayment[] @relation("PaymentVerifier")
+  auditLogs                    AdminAuditLog[]       @relation("AuditActor")
+  reviews                      Review[]
+  wishlistItems                WishlistItem[]
+  rentalBookings               RentalBooking[]
+}
+
+// Auth.js adapter models (@auth/prisma-adapter). Sessions use JWT, so `Session` stays
+// empty for now but is kept for adapter compatibility.
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  fullName   String
+  phone      String
+  line1      String
+  line2      String?
+  city       String
+  district   String
+  postalCode String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------- Vendors & subscriptions ----------
+
+model Vendor {
+  id                String       @id @default(cuid())
+  userId            String       @unique
+  shopName          String
+  slug              String       @unique
+  description       String?
+  logoUrl           String?
+  nicNumber         String?
+  brNumber          String?
+  documentUrls      String[]
+  bankName          String?
+  bankBranch        String?
+  bankAccountName   String?
+  bankAccountNumber String?
+  status            VendorStatus @default(PENDING)
+  rejectionReason   String?
+  approvedAt        DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptions  Subscription[]
+  products       Product[]
+  vendorOrders   VendorOrder[]
+  reviews        Review[]
+  coupons        Coupon[]
+  rentalItems    RentalItem[]
+  rentalBookings RentalBooking[]
+
+  @@index([status])
+}
+
+model Plan {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  priceCents    Int
+  maxProducts   Int
+  featuredSlots Int      @default(0)
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  vendorId         String
+  planId           String
+  status           SubscriptionStatus @default(PENDING)
+  method           SubscriptionMethod
+  currentPeriodEnd DateTime?
+  payhereSubId     String?            @unique
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  vendor   Vendor                @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  plan     Plan                  @relation(fields: [planId], references: [id])
+  payments SubscriptionPayment[]
+
+  @@index([vendorId, status])
+}
+
+model SubscriptionPayment {
+  id              String                    @id @default(cuid())
+  subscriptionId  String
+  amountCents     Int
+  status          SubscriptionPaymentStatus @default(PENDING)
+  slipUrl         String?
+  payhereRef      String?                   @unique
+  periodStart     DateTime?
+  periodEnd       DateTime?
+  // Reviewer (verify or reject) and when; rejectionReason is shown to the vendor.
+  verifiedById    String?
+  verifiedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime                  @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  verifiedBy   User?        @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId])
+  @@index([status])
+}
+
+// ---------- Catalogue ----------
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  parentId  String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+}
+
+model Product {
+  id           String        @id @default(cuid())
+  vendorId     String
+  categoryId   String
+  name         String
+  slug         String
+  description  String?
+  priceCents   Int
+  status       ProductStatus @default(DRAFT)
+  isFeatured   Boolean       @default(false)
+  // When the vendor used a featured slot on it (T-19); earliest featured keep their slot on a smaller plan.
+  featuredAt   DateTime?
+  // Admin moderation: a hidden product is off the storefront whatever its status (T-14).
+  hiddenAt     DateTime?
+  hiddenReason String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  vendor        Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category      Category         @relation(fields: [categoryId], references: [id])
+  variants      ProductVariant[]
+  images        ProductImage[]
+  orderItems    OrderItem[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+
+  @@unique([vendorId, slug])
+  @@index([categoryId, status])
+  @@index([status])
+  @@index([vendorId, isFeatured])
+}
+
+model ProductVariant {
+  id         String   @id @default(cuid())
+  productId  String
+  sku        String?
+  size       String?
+  colour     String?
+  priceCents Int? // overrides Product.priceCents when set
+  stock      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@index([productId])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  alt       String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+// ---------- Orders ----------
+// One checkout = one Order + one VendorOrder per vendor.
+
+model Order {
+  id               String             @id @default(cuid())
+  orderNumber      String             @unique
+  customerId       String?
+  guestEmail       String?
+  guestPhone       String?
+  shippingName     String
+  shippingPhone    String
+  shippingLine1    String
+  shippingLine2    String?
+  shippingCity     String
+  shippingDistrict String
+  shippingPostal   String?
+  paymentMethod    OrderPaymentMethod
+  paymentStatus    PaymentStatus      @default(PENDING)
+  payhereRef       String?            @unique
+  subtotalCents    Int
+  shippingCents    Int                @default(0)
+  // Coupon (T-18): code snapshot + discount on item subtotals; totalCents = subtotal + shipping - discount.
+  couponId         String?
+  couponCode       String?
+  discountCents    Int                @default(0)
+  totalCents       Int
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  customer     User?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  coupon       Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  vendorOrders VendorOrder[]
+
+  @@index([customerId])
+}
+
+model VendorOrder {
+  id             String            @id @default(cuid())
+  orderId        String
+  vendorId       String
+  status         VendorOrderStatus @default(PENDING)
+  subtotalCents  Int
+  shippingCents  Int               @default(0)
+  discountCents  Int               @default(0) // this shop part's share of the order coupon
+  courier        String?
+  trackingNumber String?
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+  cancelledAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  order  Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor Vendor      @relation(fields: [vendorId], references: [id])
+  items  OrderItem[]
+
+  @@unique([orderId, vendorId])
+  @@index([vendorId, status])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  vendorOrderId  String
+  productId      String?
+  variantId      String?
+  // Snapshots so order history survives product edits/deletes.
+  productName    String
+  variantLabel   String?
+  unitPriceCents Int
+  quantity       Int
+  createdAt      DateTime @default(now())
+
+  vendorOrder VendorOrder     @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([vendorOrderId])
+}
+
+// ---------- Coupons ----------
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+// One code per order (T-18). vendorId null = admin-wide (spread over every shop part),
+// otherwise it discounts only that shop's VendorOrder. Discounts apply to item subtotals only.
+model Coupon {
+  id         String     @id @default(cuid())
+  code       String     @unique // stored upper-case
+  vendorId   String?
+  type       CouponType
+  value      Int // PERCENT: 1-100 · FIXED: LKR cents
+  expiresAt  DateTime? // last moment the code works
+  usageLimit Int? // total uses across all customers; null = unlimited
+  usedCount  Int        @default(0)
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  vendor Vendor? @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([vendorId])
+}
+
+// ---------- Reviews ----------
+
+// One review per customer per product, only by verified buyers (a DELIVERED order item) (T-16).
+// vendorId is copied from the product so the shop average is one indexed query.
+model Review {
+  id           String    @id @default(cuid())
+  productId    String
+  vendorId     String
+  customerId   String
+  rating       Int // 1–5
+  comment      String?
+  // Admin moderation: hidden reviews never show or count publicly.
+  hiddenAt     DateTime?
+  hiddenReason String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  product  Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  vendor   Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer User    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, customerId])
+  @@index([productId, hiddenAt])
+  @@index([vendorId, hiddenAt])
+  @@index([createdAt])
+}
+
+// ---------- Wishlist ----------
+
+// A signed-in user's saved products (T-17). Kept when a product goes off the storefront;
+// the wishlist page shows those as "no longer available".
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+}
+
+// ---------- Admin ----------
+
+// Who did what, when (T-14). actorEmail is a snapshot so the record survives user deletion.
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String
+  action     String // e.g. "vendor.approve", "product.hide"
+  targetType String // "Vendor" | "SubscriptionPayment" | "Plan" | "Category" | "Product" | "Order" | "Review" | "Coupon" | "Event"
+  targetId   String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}
+
+// ---------- Rentals (T-20) ----------
+
+// Party gear a vendor rents out (lights, sound…). Counts toward the plan's `maxProducts` with products
+// while not ARCHIVED. Booking requests arrive in T-21.
+model RentalItem {
+  id              String        @id @default(cuid())
+  vendorId        String
+  name            String
+  slug            String
+  description     String?
+  dailyPriceCents Int
+  depositCents    Int           @default(0)
+  quantity        Int           @default(1)
+  status          ProductStatus @default(DRAFT)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  vendor   Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  images   RentalImage[]
+  bookings RentalBooking[]
+
+  @@unique([vendorId, slug])
+  @@index([status])
+}
+
+model RentalImage {
+  id           String   @id @default(cuid())
+  rentalItemId String
+  url          String
+  alt          String?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  rentalItem RentalItem @relation(fields: [rentalItemId], references: [id], onDelete: Cascade)
+
+  @@index([rentalItemId])
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// Admin-posted event listing (T-22): info only, tickets sold elsewhere (`ticketUrl`).
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  slug        String      @unique
+  startsAt    DateTime
+  endsAt      DateTime?
+  venue       String
+  city        String?
+  lineup      String[]
+  description String?
+  posterUrl   String?
+  ticketUrl   String?
+  status      EventStatus @default(DRAFT)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status, startsAt])
+}
+
+// ---------- Rental bookings (T-21) ----------
+
+/// REQUESTED → QUOTED → CONFIRMED → COMPLETED; DECLINED by the shop, CANCELLED by the customer (both before confirmation).
+enum RentalBookingStatus {
+  REQUESTED
+  QUOTED
+  CONFIRMED
+  COMPLETED
+  DECLINED
+  CANCELLED
+}
+
+enum DepositMethod {
+  PAYHERE
+  ON_DELIVERY
+}
+
+model RentalBooking {
+  id               String              @id @default(cuid())
+  bookingNumber    String              @unique
+  rentalItemId     String
+  vendorId         String
+  customerId       String
+  // Snapshot of the rental when requested.
+  rentalName       String
+  dailyPriceCents  Int
+  quantity         Int
+  // Calendar days in Sri Lanka, inclusive (stored as dates at UTC midnight).
+  startDate        DateTime            @db.Date
+  endDate          DateTime            @db.Date
+  days             Int
+  estimateCents    Int
+  contactName      String
+  contactPhone     String
+  location         String?
+  note             String?
+  status           RentalBookingStatus @default(REQUESTED)
+  // Shop's quote.
+  finalPriceCents  Int?
+  depositCents     Int?
+  vendorNote       String?
+  declineReason    String?
+  // Deposit: null when none is due; PENDING → PAID (PayHere notify, or the shop marks a cash deposit received).
+  depositMethod    DepositMethod?
+  depositStatus    PaymentStatus?
+  /// While a PayHere deposit checkout is open the dates are held until this time.
+  depositHoldUntil DateTime?
+  payhereRef       String?             @unique
+  quotedAt         DateTime?
+  confirmedAt      DateTime?
+  completedAt      DateTime?
+  closedAt         DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  rentalItem RentalItem @relation(fields: [rentalItemId], references: [id], onDelete: Cascade)
+  vendor     Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer   User       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, status])
+  @@index([customerId])
+  @@index([rentalItemId, status])
+}

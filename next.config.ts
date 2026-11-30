@@ -1,0 +1,23 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  // E2E (T-15) runs its own dev server in a separate build dir so it can run beside `npm run dev`.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  cacheComponents: true,
+  partialPrefetching: true,
+  images: {
+    // Cloudinary uploads (T-04)
+    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com", pathname: "/**" }],
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;
