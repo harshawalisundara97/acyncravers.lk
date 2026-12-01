@@ -1,0 +1,13 @@
+# Local build/test output and secrets never go to Vercel (it builds from source)
+node_modules
+.next
+.next-e2e
+coverage
+e2e/.output
+test-results
+playwright-report
+src/generated
+.env*
+!.env.example
+.claude
+*.pem
