@@ -44,6 +44,7 @@ Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/P
 - T-21 Rental booking requests + deposit — ◐ partial (real sandbox deposit payment unverified), uncommitted
 
 ## Pending
+- QA fix plan → docs/QA_FIX_PLAN.md
 - T-04: add `CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET` to `.env`, then upload a JPEG at `/dev/upload` (signed in) and confirm a `res.cloudinary.com` URL + preview.
 - T-05: with Cloudinary keys set, apply at `/become-a-vendor` (customer, upload NIC), approve and reject at `/admin/vendors` (admin), confirm document links open, re-submit after rejection, "Go to my shop" reaches `/vendor`.
 - T-06: with Cloudinary keys set, upload a real slip at `/vendor/subscription` and verify it at `/admin/subscriptions` (slip preview link opens); set `CRON_SECRET` + `PLATFORM_BANK_DETAILS` in `.env` and `curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/subscriptions`.

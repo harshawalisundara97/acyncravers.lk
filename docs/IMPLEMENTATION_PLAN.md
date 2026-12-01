@@ -29,8 +29,22 @@
 | T-20 | Rental listings | T-08 | M | ◐ |
 | T-21 | Rental booking requests + deposit | T-20, T-11, T-13 | M | ◐ uncommitted (PayHere sandbox unverified) |
 | T-22 | Event listings (admin) | T-14 | S | ◐ |
+| T-23 | CI: GitHub Actions (lint, typecheck, vitest, build) | — | S | ☐ |
+| T-24 | Security headers + CSP | owner D4 | S | ☐ |
+| T-25 | Rate limiting (sign-in/up, order lookup, coupon, checkout) | owner D1 | M | ☐ |
+| T-26 | Guest COD abuse guard (CAPTCHA + open-order cap) | T-25, owner D2 | S | ☐ |
+| T-27 | Password reset | T-25 | M | ☐ |
+| T-28 | Email verification | T-27, owner D3 | M | ☐ |
+| T-29 | Mobile header (360 px menu, 768 px overflow) | — | S | ☐ |
+| T-30 | Home CLS + self-hosted hero image | owner D6 | S | ☐ |
+| T-31 | SEO: robots, sitemap, noindex off-production, soft 404 | — | M | ☐ |
+| T-32 | Booking/review cascade rules (migration) | owner D5 | M | ☐ |
+| T-33 | Upload signing scoped by role/folder + byte limit | — | S | ☐ |
+| T-34 | UX polish: cart summary, dates, vendor copy, sign-in redirect | — | S | ☐ |
+| T-35 | Accessibility: skip link + heading order | — | S | ☐ |
+| T-36 | Docs refresh (CLAUDE.md, PROGRESS.md, LAUNCH_CHECKLIST.md) | owner O-1, O-2 | S | ☐ |
 
-Order: Phase 1 = T-01 → T-15 (T-04 can run any time after T-01; T-07 needs a PayHere sandbox account). Phase 2 = T-16–T-19 (independent of each other). Phase 3 = T-20 → T-21; T-22 independent.
+Order: Phase 1 = T-01 → T-15 (T-04 can run any time after T-01; T-07 needs a PayHere sandbox account). Phase 2 = T-16–T-19 (independent of each other). Phase 3 = T-20 → T-21; T-22 independent. QA fixes = T-23–T-36 from [QA_FIX_PLAN.md](QA_FIX_PLAN.md) (owner tasks O-1–O-5 and decisions D1–D6 live there); suggested order T-23 → T-36 → T-29 → T-24 → T-25 → T-26 → T-27 → T-28, then P2 (T-30–T-33), then P3 (T-34, T-35).
 Status: ☐ todo · ◐ in progress / partial · ⛔ blocked · ☑ completed (verified) · ✖ dropped — add "uncommitted" or the commit hash in Notes
 Size: S ≈ one sitting · M ≈ one or two · L = split before starting
 
@@ -192,6 +206,93 @@ Size: S ≈ one sitting · M ≈ one or two · L = split before starting
 - **Status:** ◐ 2026-11-28 — all criteria met and verified except a real poster upload (no Cloudinary keys, same as T-04/T-08/T-20; poster display tested with a Cloudinary demo URL). `Event` + `EventStatus`, migration `events`; `src/lib/events/` (rules, schemas, actions), `listEvents`/`getVisibleEvent` in `@/lib/storefront/queries`; `/admin/events` (+ `new`, `[id]`), `/events`, `/events/[slug]`; nav + admin nav links; `events` upload folder; audit actions. Tests 457/457, lint, typecheck, build ✓; browser ✓. Uncommitted.
 
 > T-16–T-22 get full completion criteria at the start of their own conversation.
+
+## QA fix tasks (T-23–T-36)
+> From the 2026-12-01 audit ([QA_FULL_AUDIT_REPORT.md](QA_FULL_AUDIT_REPORT.md)). Full entries (problem, verified root cause, files, approach, tests, acceptance, notes) are in [QA_FIX_PLAN.md](QA_FIX_PLAN.md) — read the task's section there. Branch `fix/T-xx-short-name`; never commit to `main`.
+
+### T-23 — CI: GitHub Actions
+- **Scope:** in — `.github/workflows/ci.yml` running lint, typecheck, `vitest`, build on PRs and pushes to `main` (P1, DEF-011). out — E2E job (optional follow-up), deploy changes.
+- **Completion criteria:** green **CI** check on a PR; a failing test turns it red; no secrets in the workflow (ENV-008).
+- **Verification:** open a test PR; owner then adds branch protection (O-4).
+- **Status:** ☐
+
+### T-24 — Security headers + CSP
+- **Scope:** in — `headers()` in `next.config.ts`: frame, nosniff, referrer, permissions, static CSP allowing Cloudinary + PayHere (P1, DEF-005). out — nonce CSP.
+- **Completion criteria:** SEC-013 passes; checkout (incl. PayHere redirect), uploads and sign-in show no CSP violations; builder unit-tested.
+- **Verification:** `npm test`, lint, typecheck, build; `curl -I`; browser console check.
+- **Status:** ☐ — needs owner decision D4 (Report-Only vs enforce).
+
+### T-25 — Rate limiting
+- **Scope:** in — limits on `signInWithPassword`, `signUpWithPassword`, Credentials `authorize` (`src/auth.ts`), `trackOrder`, `quoteCart` (coupon), `placeOrder` (P1, DEF-003). out — CAPTCHA (T-26).
+- **Completion criteria:** SEC-014 + SEC-016 pass (per-email and per-IP limits, direct callback POST also limited, generic messages, no account enumeration); tests for the limiter and each guarded action.
+- **Verification:** `npm test`, lint, typecheck, build; browser check of the refusal message.
+- **Status:** ☐ — needs owner decision D1 (store; option (b) adds a migration).
+
+### T-26 — Guest COD abuse guard
+- **Scope:** in — server-checked CAPTCHA for guest checkout (hidden without keys) + cap on open guest COD orders per phone, inside the order transaction (P1, DEF-004). out — signed-in checkout changes.
+- **Completion criteria:** SEC-015 passes; CHK-004 still passes; E2E unaffected without keys.
+- **Verification:** `npm test`, lint, typecheck, build, `npm run test:e2e`.
+- **Status:** ☐ — depends on T-25 and owner decision D2.
+
+### T-27 — Password reset
+- **Scope:** in — forgot/reset pages + actions using hashed `VerificationToken` (30 min, single use) and `sendEmail` (P1, DEF-006). out — admin-initiated reset, session revocation.
+- **Completion criteria:** AUTH-006 passes in test mode (link in log, new password works, reused/expired link refused, neutral answer for unknown email); rate-limited via T-25.
+- **Verification:** `npm test`, lint, typecheck, build; browser run in test mode.
+- **Status:** ☐ — depends on T-25.
+
+### T-28 — Email verification
+- **Scope:** in — verify link on sign-up, verify/resend actions, `emailVerified` gate per decision D3 (P1, DEF-006). out — backfill of existing users without owner approval.
+- **Completion criteria:** AUTH-007 passes; gated actions refuse unverified users; E2E spec updated.
+- **Verification:** `npm test`, lint, typecheck, build, `npm run test:e2e`.
+- **Status:** ☐ — depends on T-27 and owner decision D3.
+
+### T-29 — Mobile header
+- **Scope:** in — account links into the mobile menu below `sm`, no overflow between `md` and `lg` (`site-header.tsx`, `user-nav.tsx`) (P1, DEF-023). out — new account menu design.
+- **Completion criteria:** RESP-002 at 360 px and RESP-003 at 768 px pass on the audit's 10 pages for every role and signed out; RESP-001/004 still pass; header test extended.
+- **Verification:** `npm test`, lint, typecheck, build, `npm run test:e2e`; browser at 360/390/768/1280.
+- **Status:** ☐
+
+### T-30 — Home CLS + self-hosted hero
+- **Scope:** in — reserve the hero box, self-host the 4 hero images (P2, DEF-010, DEF-014). out — redesigning the hero.
+- **Completion criteria:** PERF-002 CLS < 0.1 (3 loads, desktop + 390 px); PERF-004 no `cdn.21st.dev` requests.
+- **Verification:** Performance trace before/after; lint, typecheck, build.
+- **Status:** ☐ — needs owner decision D6; confirm the shifting element first.
+
+### T-31 — SEO: robots, sitemap, noindex, soft 404
+- **Scope:** in — `src/app/robots.ts`, `src/app/sitemap.ts`, noindex when `VERCEL_ENV` isn't production, soft-404 investigation (P2, DEF-015, DEF-016, DEF-008 code part). out — JSON-LD additions.
+- **Completion criteria:** SHOP-017 passes; Preview noindex + `Disallow: /`; SHOP-015 passes or is documented as WON'T FIX with evidence.
+- **Verification:** `npm test`, lint, typecheck, build; `curl` the routes.
+- **Status:** ☐
+
+### T-32 — Booking/review cascade rules
+- **Scope:** in — `RentalBooking`/`Review` relations to Restrict or SetNull + snapshots, migration (P2, DEF-012). out — account/shop delete UI.
+- **Completion criteria:** DB-002 passes; migration applied on Preview first, then `migrate deploy` against the direct Neon URL before promote.
+- **Verification:** `npm test`, lint, typecheck, build; real-DB delete check.
+- **Status:** ☐ — needs owner decision D5.
+
+### T-33 — Upload signing scope
+- **Scope:** in — folder → role map in `signImageUpload`, byte limit enforced server-side (P2, DEF-013). out — orphan cleanup job.
+- **Completion criteria:** SEC-021 passes; tests for each folder/role and oversize refusal.
+- **Verification:** `npm test`, lint, typecheck, build.
+- **Status:** ☐
+
+### T-34 — UX polish
+- **Scope:** in — cart summary while problems exist + dropped-line notice (DEF-019), one Sri Lanka date formatter (DEF-020), live-vendor copy on `/become-a-vendor` (DEF-021), redirect signed-in users from sign-in/up (DEF-017) (P3). out — other copy changes.
+- **Completion criteria:** CART-009, VEN-005 ("31 Dec 2026"), VEN-006, AUTH-008 pass; CART-008/CHK-003 still block checkout.
+- **Verification:** `npm test`, lint, typecheck, build; browser check.
+- **Status:** ☐
+
+### T-35 — Accessibility: skip link + heading order
+- **Scope:** in — skip link to `<main id="main">`, h2 above product grids (P3, DEF-022). out — contrast audit (O-5).
+- **Completion criteria:** A11Y-004, A11Y-005 pass; focus ring visible on the skip link.
+- **Verification:** `npm test`, lint, typecheck, build; keyboard check on the audit's 9 pages.
+- **Status:** ☐
+
+### T-36 — Docs refresh
+- **Scope:** in — CLAUDE.md, PROGRESS.md, LAUNCH_CHECKLIST.md reflect the live deploy, commits and env state (names only) (P3, DEF-018; recommended early). out — new docs.
+- **Completion criteria:** ENV-009 passes; owner confirms each ticked checklist item.
+- **Verification:** read-through by the owner.
+- **Status:** ☐ — after O-1, O-2.
 
 ## Open decisions
 - Hosted Postgres (Neon or Supabase): deferred — local Postgres for now; decide before T-15 deploy.
