@@ -23,5 +23,5 @@ export const proxy = auth((req) => {
 });
 
 export const config = {
-  matcher: ["/admin/:path*", "/vendor/:path*"],
+  matcher: ["/admin/:path*", "/vendor/:path*", "/lost-found/new", "/lost-found/mine"],
 };

@@ -29,6 +29,7 @@
 | T-20 | Rental listings | T-08 | M | ◐ |
 | T-21 | Rental booking requests + deposit | T-20, T-11, T-13 | M | ◐ uncommitted (PayHere sandbox unverified) |
 | T-22 | Event listings (admin) | T-14 | S | ◐ |
+| T-23 | Lost & Found | T-13, T-14, T-22 | M | ◐ on branch `lost-and-found` (real photo upload unverified) |
 
 Order: Phase 1 = T-01 → T-15 (T-04 can run any time after T-01; T-07 needs a PayHere sandbox account). Phase 2 = T-16–T-19 (independent of each other). Phase 3 = T-20 → T-21; T-22 independent.
 Status: ☐ todo · ◐ in progress / partial · ⛔ blocked · ☑ completed (verified) · ✖ dropped — add "uncommitted" or the commit hash in Notes
@@ -190,6 +191,11 @@ Size: S ≈ one sitting · M ≈ one or two · L = split before starting
   - Unit tests for rules (time parsing, upcoming split, ticket URL, lineup), schemas and actions (role, audit, poster check, unknown id); lint, typecheck, tests, build; browser check of admin CRUD + public pages incl. 375px.
 - **Verification:** `npm test`, lint, typecheck, build; dev browser run with temporary fixtures (deleted after).
 - **Status:** ◐ 2026-11-28 — all criteria met and verified except a real poster upload (no Cloudinary keys, same as T-04/T-08/T-20; poster display tested with a Cloudinary demo URL). `Event` + `EventStatus`, migration `events`; `src/lib/events/` (rules, schemas, actions), `listEvents`/`getVisibleEvent` in `@/lib/storefront/queries`; `/admin/events` (+ `new`, `[id]`), `/events`, `/events/[slug]`; nav + admin nav links; `events` upload folder; audit actions. Tests 457/457, lint, typecheck, build ✓; browser ✓. Uncommitted.
+
+### T-23 — Lost & Found
+- **Scope and criteria:** [LOST_AND_FOUND_DESIGN.md](LOST_AND_FOUND_DESIGN.md) (approved 2026-12-24); steps: [LOST_AND_FOUND_PLAN.md](LOST_AND_FOUND_PLAN.md).
+- **Verification:** `npm test`, lint, typecheck, build, `npm run test:e2e`; real local database (simultaneous confirmations, privacy at each step); dev browser run with temporary accounts (deleted after).
+- **Status:** ◐ 2026-12-24 — built and verified except a real photo upload (no Cloudinary keys, same as T-04). Migration `lost_found`. Tests 676/676, lint, typecheck, build, E2E 1/1 ✓; real-DB race ✓; browser ✓. Committed on `lost-and-found`.
 
 > T-16–T-22 get full completion criteria at the start of their own conversation.
 

@@ -41,6 +41,16 @@ describe("createSignedUpload", () => {
   });
 });
 
+describe("photo metadata (T-23)", () => {
+  it.each(["lost-found", "lost-found-replies"] as const)("strips GPS and other metadata from %s photos", (folder) => {
+    const { fields } = createSignedUpload(config, folder, "user1", 1700000000);
+    expect(fields.transformation).toBe("c_limit,fl_force_strip,w_2000,h_2000");
+    const { signature, ...rest } = fields;
+    const signed = Object.fromEntries(Object.entries(rest).filter(([key]) => key !== "api_key"));
+    expect(signature).toBe(signParams(signed, "abcd"));
+  });
+});
+
 describe("verifyUploadSignature", () => {
   const result = { public_id: "acyncravers/products/user1/x", version: 1712345678 };
   const signature = signParams(result, "abcd");

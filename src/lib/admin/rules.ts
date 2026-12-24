@@ -23,6 +23,8 @@ export const AUDIT_ACTIONS = {
   "event.create": "Created event",
   "event.update": "Updated event",
   "event.delete": "Deleted event",
+  "lostFound.hide": "Hid lost & found post",
+  "lostFound.unhide": "Unhid lost & found post",
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
@@ -56,6 +58,8 @@ export function auditTargetHref(targetType: string, targetId: string, orderNumbe
       return `/admin/products?id=${targetId}`;
     case "Review":
       return `/admin/reviews?id=${targetId}`;
+    case "LostFoundPost":
+      return `/admin/lost-found?id=${targetId}`;
     case "Plan":
       return "/admin/plans";
     case "Category":

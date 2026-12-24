@@ -32,3 +32,4 @@ export const hideProductSchema = z.object({
 });
 
 export const hideReviewSchema = hideProductSchema;
+export const hideLostFoundPostSchema = hideProductSchema;

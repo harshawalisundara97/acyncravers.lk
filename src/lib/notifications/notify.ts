@@ -11,6 +11,10 @@ import {
   bookingQuotedCustomer,
   bookingRequestedVendor,
   type BookingNotice,
+  lostFoundClaimed,
+  lostFoundDeclined,
+  lostFoundMatched,
+  lostFoundReceived,
   orderPlacedCustomer,
   orderPlacedVendor,
   orderShipped,
@@ -229,6 +233,39 @@ export function notifyBooking(bookingId: string, event: BookingEvent) {
         return [bookingCancelledVendor(notice, shop)];
       case "completed":
         return [bookingCompletedCustomer(notice, customer)];
+    }
+  });
+}
+
+export type LostFoundEvent = "received" | "claimed" | "matched" | "declined";
+
+/**
+ * A Lost & Found step (T-23): received → the poster; claimed → the finder who replied; matched → both;
+ * declined → `to`, the side that didn't decline. Uses the numbers typed on the post and the reply.
+ */
+export function notifyLostFound(replyId: string, event: LostFoundEvent, to: "poster" | "replier" = "replier") {
+  return safely(`lost-found-${event}`, async () => {
+    const reply = await db.lostFoundReply.findUnique({
+      where: { id: replyId },
+      select: {
+        contactPhone: true,
+        user: { select: { email: true } },
+        post: { select: { id: true, title: true, kind: true, contactPhone: true, user: { select: { email: true } } } },
+      },
+    });
+    if (!reply) return [];
+    const notice = { postId: reply.post.id, title: reply.post.title, kind: reply.post.kind };
+    const poster = { phone: reply.post.contactPhone, email: reply.post.user.email };
+    const replier = { phone: reply.contactPhone, email: reply.user.email };
+    switch (event) {
+      case "received":
+        return [lostFoundReceived(notice, poster)];
+      case "claimed":
+        return [lostFoundClaimed(notice, replier)];
+      case "matched":
+        return [lostFoundMatched(notice, poster), lostFoundMatched(notice, replier)];
+      case "declined":
+        return [lostFoundDeclined(notice, to === "poster" ? poster : replier)];
     }
   });
 }

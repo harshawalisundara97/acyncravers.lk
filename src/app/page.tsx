@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Speaker, Ticket, Zap } from "lucide-react";
 import SculptureHero from "@/components/ui/liquid-sculpture-hero";
+import { LostFoundBanner } from "@/components/lost-found/banner";
 import { ListingSkeleton } from "@/components/storefront/listing-skeleton";
 import { ProductGrid } from "@/components/storefront/product-card";
 import { getCategories, getHomeProducts, requestNow } from "@/lib/storefront/queries";
@@ -42,6 +43,8 @@ export default function Home() {
       <Suspense fallback={null}>
         <CategoryLinks />
       </Suspense>
+
+      <LostFoundBanner />
 
       <Suspense
         fallback={

@@ -4,6 +4,10 @@ import type { Role } from "@/generated/prisma/enums";
 export const protectedRoutes: { prefix: string; roles: Role[] }[] = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/vendor", roles: ["VENDOR"] },
+  // Signed-out visitors reach these from the homepage ad. Redirecting here, not in the page, matters: Next keeps a
+  // visited page alive, so a redirect inside it would fire again after sign-in and send them back.
+  { prefix: "/lost-found/new", roles: ["CUSTOMER", "VENDOR", "ADMIN"] },
+  { prefix: "/lost-found/mine", roles: ["CUSTOMER", "VENDOR", "ADMIN"] },
 ];
 
 /** Roles required for `pathname`, or `null` when the route is public. */

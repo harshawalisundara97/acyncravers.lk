@@ -29,6 +29,8 @@
 | `src/components/bookings/`, `src/app/bookings/`, `src/app/vendor/bookings/` | Request form + rental-page panel, booking summary, customer and shop action controls; customer `/bookings` + `[bookingNumber]`; vendor list + `[id]` |
 | `src/lib/events/` | Events (T-22): `rules.ts` (pure: Sri Lanka time parsing/format, lineup, ticket URL check, `visibleEventWhere`, upcoming/past split, slug), `schemas.ts` (Zod), `actions.ts` (admin create / update / delete, audited) |
 | `src/components/events/`, `src/components/admin/event-form.tsx`, `src/app/admin/events/`, `src/app/events/` | Event card/grid; admin form + delete button; admin list/`new`/`[id]` edit; public `/events` + `/events/[slug]` |
+| `src/lib/lost-found/` | Lost & Found (T-23): `rules.ts` (pure: whose turn, `replyView` = who may see proof and numbers, `canViewPost`, list filters, limits), `schemas.ts` (Zod), `queries.ts` (server-only reads, private fields filtered), `actions.ts` (post, reply, answer, finish, edit proof; post-row lock), `server.ts` (lock, private reply photos) |
+| `src/components/lost-found/`, `src/app/lost-found/`, `src/app/admin/lost-found/` | Homepage banner, cards, post/reply forms, match controls; public list, `new`, `[id]`, `mine`; admin hide/unhide |
 | `src/lib/storefront/` | Public catalog: `catalog.ts` (pure: URL filter parsing, listing `where`/sort, price range, variant label, links, meta description), `queries.ts` (server-only reads, always via `visibleProductWhere`/`visibleVendorWhere`; `requestNow`) |
 | `src/components/storefront/` | Product card/grid, `ProductBrowser` (filters + results + pagination), gallery and variant picker (client), skeleton |
 | `src/app/shop/`, `src/app/categories/` | `/shop` search, `/shop/[vendorSlug]` shop, `/shop/[vendorSlug]/[productSlug]` product, `/categories/[slug]` |
@@ -67,9 +69,9 @@
 
 ## Entry points
 - `src/app/layout.tsx` — root layout: fonts, forced `dark` class, header/footer shell.
-- `src/app/page.tsx` — home page (category links, featured + new arrivals).
+- `src/app/page.tsx` — home page (category links, Lost & Found banner, featured + new arrivals).
 - `src/auth.ts` — Auth.js instance (`auth`, `signIn`, `signOut`, `handlers`) with Prisma adapter + Credentials; `src/auth.config.ts` — DB-free shared config (JWT role callbacks, Google).
-- `src/proxy.ts` — Next 16 proxy: optimistic role redirects for `/admin/*`, `/vendor/*`.
+- `src/proxy.ts` — Next 16 proxy: optimistic role redirects for `/admin/*`, `/vendor/*`, and sign-in for `/lost-found/new`, `/lost-found/mine`.
 - `src/app/api/auth/[...nextauth]/route.ts` — Auth.js route handler.
 
 ## Major modules

@@ -16,7 +16,7 @@ export function SiteHeader() {
           acyncravers<span className="text-neon-cyan">.lk</span>
         </Link>
 
-        <nav aria-label="Main" className="hidden md:block">
+        <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-6 text-sm text-muted-foreground">
             {mainNav.map((item) => (
               <li key={item.label}>
@@ -34,7 +34,7 @@ export function SiteHeader() {
           </Suspense>
           <CartLink />
 
-          <details className="group relative md:hidden">
+          <details className="group relative lg:hidden">
             <summary
               aria-label="Open menu"
               className="list-none rounded-md p-2 text-muted-foreground hover:text-neon-cyan [&::-webkit-details-marker]:hidden"

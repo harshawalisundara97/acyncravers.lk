@@ -94,6 +94,8 @@ model User {
   reviews                      Review[]
   wishlistItems                WishlistItem[]
   rentalBookings               RentalBooking[]
+  lostFoundPosts               LostFoundPost[]
+  lostFoundReplies             LostFoundReply[]
 }
 
 // Auth.js adapter models (@auth/prisma-adapter). Sessions use JWT, so `Session` stays
@@ -485,7 +487,7 @@ model AdminAuditLog {
   actorId    String?
   actorEmail String
   action     String // e.g. "vendor.approve", "product.hide"
-  targetType String // "Vendor" | "SubscriptionPayment" | "Plan" | "Category" | "Product" | "Order" | "Review" | "Coupon" | "Event"
+  targetType String // "Vendor" | "SubscriptionPayment" | "Plan" | "Category" | "Product" | "Order" | "Review" | "Coupon" | "Event" | "LostFoundPost"
   targetId   String
   note       String?
   createdAt  DateTime @default(now())
@@ -556,6 +558,8 @@ model Event {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
+  lostFoundPosts LostFoundPost[]
+
   @@index([status, startsAt])
 }
 
@@ -621,4 +625,89 @@ model RentalBooking {
   @@index([vendorId, status])
   @@index([customerId])
   @@index([rentalItemId, status])
+}
+
+// ---------- Lost & Found (T-23) ----------
+
+enum LostFoundKind {
+  LOST
+  FOUND
+}
+
+enum LostFoundCategory {
+  PHONE
+  SUNGLASSES
+  BAG_WALLET
+  KEYS_ID
+  CLOTHING
+  RAVE_GEAR
+  OTHER
+}
+
+/// OPEN → MATCHED → RETURNED; CLOSED by the poster. A matched post can be reopened.
+enum LostFoundPostStatus {
+  OPEN
+  MATCHED
+  RETURNED
+  CLOSED
+}
+
+/// OWNER_CHECK (lost posts only) → FINDER_CHECK → MATCHED; DECLINED by whoever's turn it is; CLOSED with the post.
+enum LostFoundReplyStatus {
+  OWNER_CHECK
+  FINDER_CHECK
+  MATCHED
+  DECLINED
+  CLOSED
+}
+
+/// An item someone lost or found at an event. `contactPhone` and `proofDetail` are private:
+/// only `replyView` in src/lib/lost-found/rules.ts decides who may see them.
+model LostFoundPost {
+  id           String              @id @default(cuid())
+  userId       String
+  kind         LostFoundKind
+  category     LostFoundCategory
+  title        String
+  description  String
+  eventId      String?
+  eventName    String // snapshot of the listed event, or typed by the poster
+  happenedOn   DateTime            @db.Date
+  spot         String?
+  photoUrl     String?
+  contactPhone String
+  proofDetail  String? // lost posts only; can't change once someone has replied
+  status       LostFoundPostStatus @default(OPEN)
+  // Admin moderation, like products and reviews.
+  hiddenAt     DateTime?
+  hiddenReason String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event   Event?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  replies LostFoundReply[]
+
+  @@index([status, hiddenAt, createdAt])
+  @@index([userId, status])
+  @@index([eventId])
+}
+
+/// A private answer to a post: "I found it" on a lost post, "it's mine" on a found post. One per person per post.
+model LostFoundReply {
+  id           String               @id @default(cuid())
+  postId       String
+  userId       String
+  message      String
+  photoRef     String? // private Cloudinary ref `<public_id>.<format>`
+  contactPhone String
+  status       LostFoundReplyStatus
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  post LostFoundPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId, status])
 }
