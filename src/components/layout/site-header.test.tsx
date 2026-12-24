@@ -12,6 +12,7 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: /acyncravers\.lk/i })).toHaveAttribute("href", "/");
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Rentals" }).length).toBeGreaterThan(0);
+    for (const link of screen.getAllByRole("link", { name: "Lost & Found" })) expect(link).toHaveAttribute("href", "/lost-found");
     expect(screen.getByRole("link", { name: "Cart" })).toHaveAttribute("href", "/cart");
   });
 });

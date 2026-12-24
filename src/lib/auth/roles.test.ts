@@ -53,3 +53,11 @@ describe("safeCallbackUrl", () => {
     expect(signInPath("//evil.example")).toBe("/sign-in");
   });
 });
+
+describe("Lost & Found routes (T-39)", () => {
+  it("needs any signed-in account to post or see your own posts, while the list and posts stay public", () => {
+    for (const path of ["/lost-found/new", "/lost-found/mine"]) expect(routeRoles(path)).toEqual(["CUSTOMER", "VENDOR", "ADMIN"]);
+    expect(routeRoles("/lost-found")).toBeNull();
+    expect(routeRoles("/lost-found/cmy1v3q5o000094xo")).toBeNull();
+  });
+});

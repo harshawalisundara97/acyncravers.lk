@@ -9,6 +9,10 @@ import {
   bookingQuotedCustomer,
   bookingRequestedVendor,
   type BookingNotice,
+  lostFoundClaimed,
+  lostFoundDeclined,
+  lostFoundMatched,
+  lostFoundReceived,
   orderPlacedCustomer,
   orderPlacedVendor,
   orderShipped,
@@ -161,5 +165,24 @@ describe("rental booking messages", () => {
     expect(bookingConfirmedCustomer({ ...notice, depositMethod: "PAYHERE", depositPaid: true }, contact, base)!.sms!.text).toContain("paid by card");
     expect(bookingConfirmedCustomer({ ...notice, depositCents: 0 }, contact, base)!.sms!.text).toContain("No deposit");
     expect(bookingRequestedVendor(notice, { phone: null, email: null }, base)).toBeNull();
+  });
+});
+
+describe("Lost & Found messages (T-39)", () => {
+  const notice = { postId: "p1", title: "Black iPhone 15", kind: "LOST" as const };
+
+  it("links to the post and says what to do next", () => {
+    expect(lostFoundReceived(notice, both, BASE)!.sms!.text).toContain(`${BASE}/lost-found/p1`);
+    expect(lostFoundReceived(notice, both, BASE)!.email!.text).toMatch(/found/i);
+    expect(lostFoundReceived({ ...notice, kind: "FOUND" }, both, BASE)!.email!.text).toMatch(/theirs/i);
+    expect(lostFoundClaimed(notice, both, BASE)!.email!.text).toMatch(/private detail/i);
+    expect(lostFoundMatched(notice, both, BASE)!.email!.text).toMatch(/public place/i);
+  });
+
+  it("sends a declined reply by email only", () => {
+    const m = lostFoundDeclined(notice, both, BASE)!;
+    expect(m.sms).toBeUndefined();
+    expect(m.email!.to).toBe(both.email);
+    expect(lostFoundDeclined(notice, { phone: both.phone }, BASE)).toBeNull();
   });
 });

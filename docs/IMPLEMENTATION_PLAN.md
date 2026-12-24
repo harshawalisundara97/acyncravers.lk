@@ -33,6 +33,7 @@
 | T-38 | PayHere marketplace payments | T-37, PayHere's written answers, owner | L | ⛔ |
 | T-25 | Limits on sign-in, sign-up, order lookup, coupon tries and guest orders | T-37 | M | ☑ on branch, awaiting review |
 | T-26 | At most 3 open guest cash orders per phone | T-25 | S | ☑ on branch, awaiting review |
+| T-39 | Lost & Found | T-13, T-14, T-22 | M | ◐ merged into `main` (real photo upload unverified) |
 
 T-23–T-36 are the QA fix tasks (T-25 and T-26 are built); details on branch `docs/qa-fix-plan`.
 
@@ -213,6 +214,11 @@ Size: S ≈ one sitting · M ≈ one or two · L = split before starting
 ### T-38 — PayHere marketplace payments
 - **Scope:** pick and build the model PayHere confirms. Findings, options and the questions to send: [PAYHERE_MARKETPLACE_QUESTIONS.md](PAYHERE_MARKETPLACE_QUESTIONS.md).
 - **Status:** ⛔ waiting for PayHere's written answers.
+
+### T-39 — Lost & Found
+- **Scope and criteria:** [LOST_AND_FOUND_DESIGN.md](LOST_AND_FOUND_DESIGN.md) (approved 2026-12-24); steps: [LOST_AND_FOUND_PLAN.md](LOST_AND_FOUND_PLAN.md).
+- **Verification:** `npm test`, lint, typecheck, build, `npm run test:e2e`; real local database (simultaneous confirmations, privacy at each step); dev browser run with temporary accounts (deleted after).
+- **Status:** ◐ 2026-12-24 — built and verified except a real photo upload (no Cloudinary keys, same as T-04). Migration `lost_found`. After merging with T-37, T-25 and T-26: 719 unit and 41 database tests, lint, typecheck, build, E2E ✓; real-DB race ✓; browser ✓. Merged into `main` (built as T-23, renumbered because T-23–T-36 are the QA tasks).
 
 > T-16–T-22 get full completion criteria at the start of their own conversation.
 

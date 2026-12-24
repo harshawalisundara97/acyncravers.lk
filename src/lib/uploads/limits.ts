@@ -9,18 +9,31 @@ export const ALLOWED_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp"] as const;
 export const MAX_IMAGE_DIMENSION = 2000;
 
 /** Upload purposes; each maps to its own Cloudinary folder. */
-export const UPLOAD_FOLDERS = ["products", "rentals", "events", "vendor-applications", "payment-slips"] as const;
+export const UPLOAD_FOLDERS = [
+  "products",
+  "rentals",
+  "events",
+  "vendor-applications",
+  "payment-slips",
+  "lost-found",
+  "lost-found-replies",
+] as const;
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
 
 /**
  * Folders uploaded as Cloudinary `authenticated` assets: no public URL; the server hands
  * out short-lived signed download links (`privateDownloadUrl`). Vendor NIC/BR documents (T-05)
- * and subscription bank slips (T-06).
+ * and subscription bank slips (T-06), and photos sent with a Lost & Found reply (T-39).
  */
-export const PRIVATE_UPLOAD_FOLDERS: readonly UploadFolder[] = ["vendor-applications", "payment-slips"];
+export const PRIVATE_UPLOAD_FOLDERS: readonly UploadFolder[] = ["vendor-applications", "payment-slips", "lost-found-replies"];
 
 export function isPrivateFolder(folder: UploadFolder): boolean {
   return PRIVATE_UPLOAD_FOLDERS.includes(folder);
+}
+
+/** Folders whose photos lose GPS and other metadata on upload: people post them straight from their phones (T-39). */
+export function stripsMetadata(folder: UploadFolder): boolean {
+  return folder === "lost-found" || folder === "lost-found-replies";
 }
 
 export const imageFileSchema = z.object({

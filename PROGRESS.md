@@ -1,7 +1,7 @@
 # acyncravers.lk — Progress
 
 > Current state only — not a diary. One line per item; detail lives in the plan or Git.
-> **Last updated:** 2026-12-22 · **Branch:** `claude/sweet-pascal-y0fc38` (T-37, from `main` `e6cc496`)
+> **Last updated:** 2026-12-24 · **Branch:** `main`
 
 ## Status
 T-01–T-03 done: themed Next.js 16 app, Prisma 7 Phase 1 schema + seed, Auth.js email/password (+ Google when configured) with server-side role guards. T-04 image upload built, real upload unverified (no Cloudinary keys). T-05 vendor application + admin review built; browser end-to-end unverified (same keys). T-06 plans + bank-slip subscriptions + expiry built; real slip upload unverified (same keys). T-08 vendor product CRUD (variants, images, plan limit) built; real image upload unverified (same keys). T-09 storefront (home rows, `/shop` search + filters, category, vendor shop and product pages, SEO metadata) done. T-10 cart + COD checkout (guest or signed-in, per-vendor split, transactional stock decrement, confirmation page) done. T-12 vendor order handling (`/vendor/orders`: confirm / ship with courier + tracking / deliver / cancel with stock restore) + customer tracking (`/orders`, guest lookup by order no. + phone) done. T-13 SMS (Notify.lk) + email (Resend) notifications for order placed, shipped, vendor approved/rejected, subscription due/expired done in test mode (messages logged; live sending needs accounts). T-14 admin panel (dashboard, categories, product hide, orders + COD mark-paid, users, audit log of every admin action) done. T-16 reviews & ratings (verified buyers, product + shop averages, admin hide) done. T-17 wishlist (save/remove on the product page, `/wishlist`) done. Nothing committed yet.
@@ -12,10 +12,16 @@ T-22 event listings (admin CRUD at `/admin/events`, audited; public `/events` up
 T-07 PayHere recurring subscriptions (vendor "Pay by card" monthly auto-renew at `/vendor/subscription`, signed `notify_url` webhook activates/extends, turn auto-renew off) built; sandbox payment unverified (no PayHere credentials).
 T-11 PayHere order checkout (card option at `/checkout`, unpaid card orders hold stock for 60 min and stay hidden from shops until the signed notify marks them PAID; failed/cancelled/abandoned → released with stock + coupon use back; pay-now/cancel on the order page) built; sandbox payment unverified (no PayHere credentials).
 T-21 rental bookings (request dates on the rental page → shop quotes price + deposit at `/vendor/bookings` → customer accepts at `/bookings/<no>` with the deposit on delivery or by PayHere card; availability by day under a rental-row lock; decline/cancel/deposit received/completed; SMS/email each step in test mode) built; sandbox deposit payment unverified (no PayHere credentials).
+T-39 Lost & Found (homepage ad, public `/lost-found` lost + found posts, private replies, owner proves → finder confirms → numbers shared with that pair only; `/lost-found/mine`, `/admin/lost-found` hide/unhide, SMS/email each step in test mode) built; real photo upload unverified (Cloudinary keys).
 T-15 Phase 1 E2E (`npm run test:e2e`: Playwright, apply → approve → bank-slip subscribe → add product → guest COD order → confirm + ship, SMS checked in the test-mode log; Cloudinary mocked in the browser; own dev server on a fresh `acyncravers_e2e` DB) + launch checklist ([docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md): Neon, Vercel, env, domain, smoke test) done; nothing deployed.
 Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md)
 
 ## Current task
+- **Continue here:** T-39 Lost & Found is merged into `main` together with T-37, T-25 and T-26. Next, each with the owner's approval:
+  1. Before the live site runs this code: apply every pending migration to the production database (`npx prisma migrate deploy` with the production `DATABASE_URL`): the T-37 and T-25 ones and `20261224174259_lost_found`. The merge did not touch that database.
+  2. Add the Cloudinary keys, then do the T-39 photo check under Pending.
+  3. Optional small fixes: strip GPS from product/rental/event photos too (`stripsMetadata` in `src/lib/uploads/limits.ts`); signed-in admin header is 13px too wide at 375px.
+  - On a new machine: `.env` is not in Git, so copy it separately (keys listed in `.env.example`), then `npm install` and `npx prisma migrate dev`.
 - T-37 COD-first launch built and tested on its branch; awaiting owner review (no merge or deploy yet). T-38 PayHere marketplace: send the questions in docs/PAYHERE_MARKETPLACE_QUESTIONS.md.
 - Marketplace benchmark: launch-blocker (P0) list approved 2026-12-22: [report](docs/MARKETPLACE_BENCHMARK_REPORT.md) · [roadmap](docs/MARKETPLACE_FEATURE_ROADMAP.md) · [backlog](docs/MARKETPLACE_FEATURE_BACKLOG.md). T-25 and T-26 (attempt limits, guest cash-order cap) built on this branch, awaiting review; next P0: T-27, T-29, MP-01–MP-03.
 - Demo shops (branch `demo-shops-prep`): `Vendor.isDemo` (browsable, never purchasable) + 3 demo shops / 30 products prepared and verified locally; report approved 2026-12-21. Production import not run — needs Cloudinary keys, merge + deploy, `vendor_is_demo` migration, then approval of the Production dry-run (docs/DEMO_SHOPS_AND_PRODUCTS_REPORT.md).
@@ -45,6 +51,7 @@ Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/P
 - T-11 PayHere order checkout — ◐ partial (real sandbox payment unverified), uncommitted
 - T-15 Phase 1 E2E test + launch prep — uncommitted (not deployed)
 - T-21 Rental booking requests + deposit — ◐ partial (real sandbox deposit payment unverified), uncommitted
+- T-39 Lost & Found — ◐ partial (real photo upload unverified), merged into `main`
 
 ## Pending
 - T-04: add `CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET` to `.env`, then upload a JPEG at `/dev/upload` (signed in) and confirm a `res.cloudinary.com` URL + preview.
@@ -57,6 +64,7 @@ Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/P
 - T-07: set `PAYHERE_MERCHANT_ID/SECRET` (sandbox, domain `localhost` or the tunnel host), run a tunnel and set `PAYHERE_NOTIFY_URL=https://<tunnel>/api/payhere/notify`; as an approved vendor pay Basic by card with a sandbox test card → subscription ACTIVE + payment "Card · PayHere ref …"; wait ~1 min for the sandbox installment → period +1 month; set `PAYHERE_APP_ID/SECRET` (Subscription Manager permission, allowed domain `*` in sandbox) and "Turn off auto-renew" → status line says off, PayHere shows it cancelled.
 - T-11: with the T-07 PayHere setup (merchant ID/secret, tunnel + `PAYHERE_NOTIFY_URL`), check out a cart choosing "Card or online payment" with a sandbox test card → back on `/orders/<no>?payhere=return` the order shows "Paid by card" (refresh if it says "Confirming"), admin order shows PAYHERE PAID with the PayHere ref, the shop now sees it in `/vendor/orders`, notification log says "paid by card"; then start another card checkout, press Cancel on PayHere → "Payment not completed" → Cancel order → stock back.
 - T-21: with the T-07 PayHere setup (merchant ID/secret, tunnel + `PAYHERE_NOTIFY_URL`), as a customer request dates on an active rental, quote it as the shop with a deposit at `/vendor/bookings`, accept choosing "Now by card" and pay with a sandbox test card → back on `/bookings/<no>?payhere=return` it shows "deposit paid … confirmed" (refresh if "Confirming"), the shop page shows Confirmed + "Paid by card", notification log says "paid by card"; then quote another booking, press Cancel on PayHere → "Deposit payment not completed" and the quote can be accepted again.
+- T-39: run the `lost_found` migration on the production database before deploying. With Cloudinary keys set, post an item with a phone photo and reply with one: both show, the reply photo opens only for its two people, and the stored files have no GPS data.
 - Launch steps: docs/LAUNCH_CHECKLIST.md (owner approval).
 
 ## Blockers / known issues
@@ -83,6 +91,9 @@ Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/P
 - Rentals (T-20): no admin moderation (no hide like products; admin can't see rentals yet); no home-page rentals row, reviews or wishlist for rentals; the shop page shows its 8 newest rentals only; the rental gallery reuses the product gallery (thumbnail list labelled "Product images").
 - Product image uploads that are removed or never saved stay in Cloudinary (no cleanup job). Same for event posters.
 - Events (T-22): no home-page events row, search or pagination (`/events` shows up to 100 upcoming + 12 past); deleting an event is permanent (title kept in the audit log); no JSON-LD `Event` markup; event links aren't in a sitemap (no sitemap yet).
+- Lost & Found (T-39): no report button (admins hide posts by hand) and no in-site chat; the known risk of a convincing fake finder is in [the design](docs/LOST_AND_FOUND_DESIGN.md). Its photos lose GPS/metadata on upload; photos in the other upload folders still keep theirs.
+- Signed-out redirects: a page that redirects to sign-in from inside itself can send people back to sign-in after they sign in when reached by an in-site link (Next keeps the visited page alive). Put pages that signed-out visitors can click to in `protectedRoutes` + the `src/proxy.ts` matcher, as `/lost-found/new` is.
+- Header: the full menu starts at 1024px (menu button below). For a signed-in admin at 375px the header is 13px too wide.
 - React 19 resets a form after a server action, which shows a controlled `<select>` back at its first option while state keeps the chosen value (seen on the event form's Visibility after a refused save; fixed there by submitting via `onSubmit` + `startTransition`). The product/rental/coupon forms use the same `action={formAction}` pattern and may show the same mismatch after a refused save — not checked.
 - Pages stream behind `<Suspense>`: in a hidden/background browser tab React may not reveal the content until the tab is shown (seen in the in-app browser; not an app bug).
 - Admin document previews use Cloudinary's download API (`api.cloudinary.com/.../image/download`); untested against a real account.

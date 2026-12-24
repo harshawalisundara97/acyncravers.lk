@@ -36,6 +36,7 @@ describe("audit display helpers", () => {
     expect(auditTargetHref("Order", "o1")).toBeNull();
     expect(auditTargetHref("Product", "p1")).toBe("/admin/products?id=p1");
     expect(auditTargetHref("Review", "r1")).toBe("/admin/reviews?id=r1");
+    expect(auditTargetHref("LostFoundPost", "l1")).toBe("/admin/lost-found?id=l1");
     expect(auditTargetHref("Nope", "x")).toBeNull();
   });
 });

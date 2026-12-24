@@ -29,4 +29,9 @@ describe("isPrivateFolder", () => {
     expect(isPrivateFolder("payment-slips")).toBe(true);
     expect(isPrivateFolder("products")).toBe(false);
   });
+
+  it("keeps Lost & Found reply photos private; post photos are public", () => {
+    expect(isPrivateFolder("lost-found-replies")).toBe(true);
+    expect(isPrivateFolder("lost-found")).toBe(false);
+  });
 });

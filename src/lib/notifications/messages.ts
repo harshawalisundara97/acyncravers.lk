@@ -349,3 +349,56 @@ export function bookingCompletedCustomer(b: BookingNotice, contact: Contact, bas
     body: [`${b.shopName} marked your rental of ${what(b)} as completed.`, "Any deposit refund is settled directly with the shop.", "", `Details: ${link}`],
   });
 }
+
+// ---------- Lost & Found (T-39) ----------
+// Never put a phone number or the private proof detail in these: the site shows them only to the right person.
+
+export type LostFoundNotice = { postId: string; title: string; kind: "LOST" | "FOUND" };
+
+const postLink = (n: LostFoundNotice, base: string) => `${base}/lost-found/${n.postId}`;
+
+/** New reply → the poster. */
+export function lostFoundReceived(n: LostFoundNotice, contact: Contact, base = siteUrl()): Outbound | null {
+  const link = postLink(n, base);
+  const news = n.kind === "LOST" ? `someone may have found "${n.title}"` : `someone says "${n.title}" is theirs`;
+  return toRecipient(contact, `${BRAND}: ${news}. Check their reply: ${link}`, {
+    subject: `New reply: ${n.title}`,
+    body: [
+      n.kind === "LOST" ? `Someone may have found "${n.title}".` : `Someone says "${n.title}" is theirs.`,
+      "Read their details and answer. Nobody sees your number until there is a match.",
+      "",
+      `Check the reply: ${link}`,
+    ],
+  });
+}
+
+/** The owner of a lost item said "that's mine" → the finder. */
+export function lostFoundClaimed(n: LostFoundNotice, contact: Contact, base = siteUrl()): Outbound | null {
+  const link = postLink(n, base);
+  return toRecipient(contact, `${BRAND}: the owner says "${n.title}" is theirs. Check their proof: ${link}`, {
+    subject: `Check the proof: ${n.title}`,
+    body: [
+      `The owner says the item you found ("${n.title}") is theirs.`,
+      "Compare their private detail with the item. If it matches, confirm and you'll both see each other's number.",
+      "",
+      `Check it: ${link}`,
+    ],
+  });
+}
+
+/** The finder confirmed → both people. */
+export function lostFoundMatched(n: LostFoundNotice, contact: Contact, base = siteUrl()): Outbound | null {
+  const link = postLink(n, base);
+  return toRecipient(contact, `${BRAND}: it's a match for "${n.title}"! See their number: ${link}`, {
+    subject: `It's a match: ${n.title}`,
+    body: [`"${n.title}" is matched. You can now see each other's number on the site.`, "Meet in a public place and never pay first.", "", `Open it: ${link}`],
+  });
+}
+
+/** Not a match → the other side, by email only. */
+export function lostFoundDeclined(n: LostFoundNotice, contact: Contact, base = siteUrl()): Outbound | null {
+  return toRecipient({ email: contact.email }, "", {
+    subject: `Not a match: ${n.title}`,
+    body: [`"${n.title}" wasn't a match this time.`, "", `Open the post: ${postLink(n, base)}`],
+  });
+}

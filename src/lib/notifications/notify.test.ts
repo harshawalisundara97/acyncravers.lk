@@ -9,13 +9,14 @@ vi.mock("@/lib/db", () => ({
     vendor: { findUnique: vi.fn() },
     subscription: { findMany: vi.fn() },
     rentalBooking: { findUnique: vi.fn() },
+    lostFoundReply: { findUnique: vi.fn() },
   },
 }));
 
 const { sendSms, sendEmail } = await import("./adapters");
 const { formatOrderDate } = await import("@/lib/orders/rules");
 const { db } = await import("@/lib/db");
-const { deliver, notifyBooking, notifyOrderPlaced, notifyOrderShipped, notifySubscriptionChanges, notifyVendorReviewed } = await import("./notify");
+const { deliver, notifyBooking, notifyLostFound, notifyOrderPlaced, notifyOrderShipped, notifySubscriptionChanges, notifyVendorReviewed } = await import("./notify");
 
 const smsTo = () => vi.mocked(sendSms).mock.calls.map((c) => c[0].to);
 const emailTo = () => vi.mocked(sendEmail).mock.calls.map((c) => c[0].to);
@@ -189,5 +190,50 @@ describe("notifyBooking", () => {
   it("does nothing for an unknown booking", async () => {
     vi.mocked(db.rentalBooking.findUnique).mockResolvedValue(null);
     expect(await notifyBooking("x", "declined")).toEqual({ sent: 0, failed: 0 });
+  });
+});
+
+describe("notifyLostFound", () => {
+  const row = {
+    contactPhone: "+94772222222",
+    user: { email: "replier@x.lk" },
+    post: { id: "p1", title: "Black iPhone 15", kind: "LOST", contactPhone: "+94771111111", proofDetail: "lock screen is my dog", user: { email: "poster@x.lk" } },
+  };
+  beforeEach(() => vi.mocked(db.lostFoundReply.findUnique).mockResolvedValue(row as never));
+
+  it("sends each step to the right side", async () => {
+    await notifyLostFound("r1", "received");
+    expect([smsTo(), emailTo()]).toEqual([["+94771111111"], ["poster@x.lk"]]);
+    vi.clearAllMocks();
+    await notifyLostFound("r1", "claimed");
+    expect([smsTo(), emailTo()]).toEqual([["+94772222222"], ["replier@x.lk"]]);
+    vi.clearAllMocks();
+    await notifyLostFound("r1", "matched");
+    expect(smsTo().sort()).toEqual(["+94771111111", "+94772222222"]);
+    expect(emailTo().sort()).toEqual(["poster@x.lk", "replier@x.lk"]);
+  });
+
+  it("emails a declined reply to the side that didn't decline, without an SMS", async () => {
+    await notifyLostFound("r1", "declined", "replier");
+    await notifyLostFound("r1", "declined", "poster");
+    expect(smsTo()).toEqual([]);
+    expect(emailTo()).toEqual(["replier@x.lk", "poster@x.lk"]);
+  });
+
+  it("never puts a phone number or the proof in a message", async () => {
+    for (const event of ["received", "claimed", "matched"] as const) await notifyLostFound("r1", event);
+    await notifyLostFound("r1", "declined", "replier");
+    const text = JSON.stringify([
+      ...vi.mocked(sendSms).mock.calls.map((c) => c[0].text),
+      ...vi.mocked(sendEmail).mock.calls.map((c) => [c[0].subject, c[0].text]),
+    ]);
+    expect(text).not.toMatch(/7711111|7722222|my dog/);
+    // Nor does it even load the proof.
+    expect(JSON.stringify(vi.mocked(db.lostFoundReply.findUnique).mock.calls[0][0])).not.toContain("proofDetail");
+  });
+
+  it("does nothing for an unknown reply", async () => {
+    vi.mocked(db.lostFoundReply.findUnique).mockResolvedValue(null);
+    expect(await notifyLostFound("x", "matched")).toEqual({ sent: 0, failed: 0 });
   });
 });

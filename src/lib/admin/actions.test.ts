@@ -8,6 +8,7 @@ const tx = {
   category: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   product: { updateMany: vi.fn() },
   review: { updateMany: vi.fn() },
+  lostFoundPost: { updateMany: vi.fn() },
   order: { findUnique: vi.fn(), updateMany: vi.fn() },
   adminAuditLog: { create: vi.fn() },
 };
@@ -47,6 +48,8 @@ describe("admin-only", () => {
     () => actions.unhideProduct(undefined, form({ id: "p1" })),
     () => actions.hideReview(undefined, form({ id: "r1", reason: "Abusive language" })),
     () => actions.unhideReview(undefined, form({ id: "r1" })),
+    () => actions.hideLostFoundPost(undefined, form({ id: "l1", reason: "Selling phones" })),
+    () => actions.unhideLostFoundPost(undefined, form({ id: "l1" })),
   ];
 
   it.each(calls.map((call, i) => [i, call] as const))("action %i requires ADMIN and changes nothing otherwise", async (_i, call) => {
@@ -179,5 +182,38 @@ describe("review moderation", () => {
     expect(tx.adminAuditLog.create).toHaveBeenCalledWith(audited("review.unhide", "r1", null));
     tx.review.updateMany.mockResolvedValueOnce({ count: 0 });
     expect((await actions.unhideReview(undefined, form({ id: "r1" })))?.error).toMatch(/not hidden/);
+  });
+});
+
+describe("Lost & Found moderation (T-39)", () => {
+  it("hides a post with the reason and audits it in the same transaction", async () => {
+    tx.lostFoundPost.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(await actions.hideLostFoundPost(undefined, form({ id: "l1", reason: "Selling phones" }))).toEqual({ ok: true });
+    expect(tx.lostFoundPost.updateMany).toHaveBeenCalledWith({
+      where: { id: "l1", hiddenAt: null },
+      data: { hiddenAt: expect.any(Date), hiddenReason: "Selling phones" },
+    });
+    expect(tx.adminAuditLog.create).toHaveBeenCalledWith(audited("lostFound.hide", "l1", "Selling phones"));
+    expect(tx.adminAuditLog.create.mock.calls[0][0].data.targetType).toBe("LostFoundPost");
+  });
+
+  it("needs a reason and refuses an already-hidden post", async () => {
+    expect((await actions.hideLostFoundPost(undefined, form({ id: "l1", reason: "" })))?.error).toMatch(/reason/);
+    expect(db.$transaction).not.toHaveBeenCalled();
+    tx.lostFoundPost.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect((await actions.hideLostFoundPost(undefined, form({ id: "l1", reason: "Selling phones" })))?.error).toMatch(/already hidden/);
+    expect(tx.adminAuditLog.create).not.toHaveBeenCalled();
+  });
+
+  it("unhides a hidden post and refuses one that isn't hidden", async () => {
+    tx.lostFoundPost.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(await actions.unhideLostFoundPost(undefined, form({ id: "l1" }))).toEqual({ ok: true });
+    expect(tx.lostFoundPost.updateMany).toHaveBeenCalledWith({
+      where: { id: "l1", hiddenAt: { not: null } },
+      data: { hiddenAt: null, hiddenReason: null },
+    });
+    expect(tx.adminAuditLog.create).toHaveBeenCalledWith(audited("lostFound.unhide", "l1", null));
+    tx.lostFoundPost.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect((await actions.unhideLostFoundPost(undefined, form({ id: "l1" })))?.error).toMatch(/not hidden/);
   });
 });

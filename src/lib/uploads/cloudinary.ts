@@ -4,6 +4,7 @@ import {
   ALLOWED_IMAGE_FORMATS,
   isPrivateFolder,
   MAX_IMAGE_DIMENSION,
+  stripsMetadata,
   type UploadFolder,
 } from "./limits";
 
@@ -41,7 +42,8 @@ export type SignedUpload = {
 
 /**
  * Signed parameters for one direct browser → Cloudinary image upload. Private folders
- * add the signed `type=authenticated`, so the asset has no public delivery URL.
+ * add the signed `type=authenticated`, so the asset has no public delivery URL. Cloudinary keeps a
+ * photo's metadata through this upload transformation unless `fl_force_strip` is set.
  */
 export function createSignedUpload(
   config: CloudinaryConfig,
@@ -53,7 +55,7 @@ export function createSignedUpload(
     allowed_formats: ALLOWED_IMAGE_FORMATS.join(","),
     folder: `${ROOT_FOLDER}/${folder}/${userId}`,
     timestamp,
-    transformation: `c_limit,w_${MAX_IMAGE_DIMENSION},h_${MAX_IMAGE_DIMENSION}`,
+    transformation: `c_limit,${stripsMetadata(folder) ? "fl_force_strip," : ""}w_${MAX_IMAGE_DIMENSION},h_${MAX_IMAGE_DIMENSION}`,
     ...(isPrivateFolder(folder) ? { type: "authenticated" } : {}),
   };
   const signature = signParams(params, config.apiSecret);
