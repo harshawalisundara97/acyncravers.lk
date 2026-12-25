@@ -1,0 +1,15 @@
+name: Set up the project
+description: Node and the exact packages from package-lock.json
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+        cache: npm
+    # The lock file points at a mirror. Use npm's own registry here; the lock file's
+    # integrity hashes still make npm refuse any package that differs.
+    - run: sed -i 's#https://repo.huaweicloud.com/repository/npm/#https://registry.npmjs.org/#' package-lock.json
+      shell: bash
+    - run: npm ci
+      shell: bash
