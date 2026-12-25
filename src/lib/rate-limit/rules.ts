@@ -12,6 +12,9 @@ export const RATE_LIMITS = {
   /** Wrong passwords from one address, over all emails. */
   signInIp: { max: 100, windowMs: 15 * MINUTE },
   signUpIp: { max: 20, windowMs: 60 * MINUTE },
+  /** Password reset links asked for, whether or not the account exists. */
+  resetEmail: { max: 5, windowMs: 60 * MINUTE },
+  resetIp: { max: 30, windowMs: 60 * MINUTE },
   /** Failed guest order lookups. */
   trackOrder: { max: 10, windowMs: 15 * MINUTE },
   trackIp: { max: 50, windowMs: 15 * MINUTE },

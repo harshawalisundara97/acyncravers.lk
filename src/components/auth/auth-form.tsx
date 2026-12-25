@@ -47,6 +47,13 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             minLength={mode === "sign-up" ? 8 : undefined}
             required
           />
+          {mode === "sign-in" && (
+            <p className="text-right text-sm">
+              <Link href="/forgot-password" className="text-neon-cyan hover:underline">
+                Forgot password?
+              </Link>
+            </p>
+          )}
         </div>
         {state?.error && (
           <p role="alert" className="text-sm text-destructive">

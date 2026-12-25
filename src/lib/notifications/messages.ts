@@ -402,3 +402,17 @@ export function lostFoundDeclined(n: LostFoundNotice, contact: Contact, base = s
     body: [`"${n.title}" wasn't a match this time.`, "", `Open the post: ${postLink(n, base)}`],
   });
 }
+
+/** Forgot password → a one-time link, by email only. */
+export function passwordReset(token: string, minutes: number, contact: Contact, base = siteUrl()): Outbound | null {
+  return toRecipient({ email: contact.email }, "", {
+    subject: "Set a new password",
+    body: [
+      "Someone asked to reset the password for this account.",
+      "",
+      `Set a new password: ${base}/reset-password?token=${token}`,
+      "",
+      `The link works once, for ${minutes} minutes. If this wasn't you, ignore this email and your password stays the same.`,
+    ],
+  });
+}
