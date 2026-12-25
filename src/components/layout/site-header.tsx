@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Menu } from "lucide-react";
 import { CartLink } from "@/components/cart/cart-link";
+import { MobileMenu } from "./mobile-menu";
 import { mainNav } from "./nav-links";
-import { UserNav } from "./user-nav";
+import { AccountMenuLinks, UserNav } from "./user-nav";
 
 export function SiteHeader() {
   return (
@@ -34,7 +35,7 @@ export function SiteHeader() {
           </Suspense>
           <CartLink />
 
-          <details className="group relative lg:hidden">
+          <MobileMenu>
             <summary
               aria-label="Open menu"
               className="list-none rounded-md p-2 text-muted-foreground hover:text-neon-cyan [&::-webkit-details-marker]:hidden"
@@ -56,9 +57,12 @@ export function SiteHeader() {
                     </Link>
                   </li>
                 ))}
+                <Suspense fallback={null}>
+                  <AccountMenuLinks />
+                </Suspense>
               </ul>
             </nav>
-          </details>
+          </MobileMenu>
         </div>
       </div>
     </header>

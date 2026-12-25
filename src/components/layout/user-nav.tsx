@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { auth } from "@/auth";
 import { signOutAction } from "@/lib/auth/actions";
+import { accountNav, type NavLink } from "./nav-links";
 
 const dashboard = { ADMIN: { href: "/admin", label: "Admin" }, VENDOR: { href: "/vendor", label: "My shop" } } as const;
 
@@ -41,4 +42,19 @@ export async function UserNav() {
       </form>
     </div>
   );
+}
+
+const guestLinks: NavLink[] = [{ href: "/orders", label: "Track your order" }];
+
+/** Account links for the phone menu, where the header has no room for them. Reads the session: render inside <Suspense>. */
+export async function AccountMenuLinks() {
+  await connection();
+  const session = await auth();
+  return (session?.user ? accountNav : guestLinks).map((item, i) => (
+    <li key={item.href} className={`sm:hidden ${i === 0 ? "mt-2 border-t border-border pt-2" : ""}`}>
+      <Link href={item.href} className="block rounded-md px-3 py-2 hover:bg-muted hover:text-neon-cyan">
+        {item.label}
+      </Link>
+    </li>
+  ));
 }

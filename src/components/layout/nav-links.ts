@@ -1,5 +1,12 @@
 export type NavLink = { href: string; label: string };
 
+/** Signed-in account pages: in the header from `sm`, in the phone menu below it. */
+export const accountNav: NavLink[] = [
+  { href: "/orders", label: "Orders" },
+  { href: "/bookings", label: "Bookings" },
+  { href: "/wishlist", label: "Wishlist" },
+];
+
 /** Main navigation. */
 export const mainNav: NavLink[] = [
   { href: "/shop", label: "Shop" },
