@@ -19,9 +19,9 @@ export async function UserNav() {
 
   const link = session.user.role !== "CUSTOMER" ? dashboard[session.user.role] : null;
   return (
-    <div className="flex items-center gap-1 text-sm">
+    <div className="flex items-center text-sm whitespace-nowrap sm:gap-1">
       {link && (
-        <Link href={link.href} className="rounded-md px-2 py-1.5 text-neon-cyan hover:text-glow-cyan">
+        <Link href={link.href} className="rounded-md px-1 py-1.5 text-neon-cyan sm:px-2 hover:text-glow-cyan">
           {link.label}
         </Link>
       )}
@@ -35,7 +35,7 @@ export async function UserNav() {
         Bookings
       </Link>
       <form action={signOutAction}>
-        <button type="submit" className="rounded-md px-2 py-1.5 text-muted-foreground hover:text-neon-cyan">
+        <button type="submit" className="rounded-md px-1 sm:px-2 py-1.5 text-muted-foreground hover:text-neon-cyan">
           Sign out
         </button>
       </form>

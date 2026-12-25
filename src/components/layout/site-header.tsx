@@ -8,10 +8,10 @@ import { UserNav } from "./user-nav";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-1 px-4 sm:gap-4">
         <Link
           href="/"
-          className="font-heading text-lg font-bold tracking-tight text-neon-pink text-glow-pink"
+          className="font-heading text-[15px] font-bold sm:text-lg tracking-tight text-neon-pink text-glow-pink"
         >
           acyncravers<span className="text-neon-cyan">.lk</span>
         </Link>
@@ -28,7 +28,7 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center sm:gap-2">
           <Suspense fallback={<span className="w-14" aria-hidden />}>
             <UserNav />
           </Suspense>

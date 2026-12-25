@@ -31,9 +31,12 @@ export function isPrivateFolder(folder: UploadFolder): boolean {
   return PRIVATE_UPLOAD_FOLDERS.includes(folder);
 }
 
-/** Folders whose photos lose GPS and other metadata on upload: people post them straight from their phones (T-39). */
+/**
+ * Photos other people can see lose GPS and other metadata on upload, so they can't reveal where someone lives:
+ * every public folder, and Lost & Found replies. Private documents for admins keep theirs.
+ */
 export function stripsMetadata(folder: UploadFolder): boolean {
-  return folder === "lost-found" || folder === "lost-found-replies";
+  return !isPrivateFolder(folder) || folder === "lost-found-replies";
 }
 
 export const imageFileSchema = z.object({
