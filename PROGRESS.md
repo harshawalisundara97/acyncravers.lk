@@ -17,12 +17,16 @@ T-15 Phase 1 E2E (`npm run test:e2e`: Playwright, apply → approve → bank-sli
 Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md)
 
 ## Current task
-- **Continue here:** T-39 Lost & Found is merged into `main` together with T-37, T-25 and T-26. Next, each with the owner's approval:
-  1. Before the live site runs this code: apply every pending migration to the production database (`npx prisma migrate deploy` with the production `DATABASE_URL`): the T-37 and T-25 ones and `20261224174259_lost_found`. The merge did not touch that database.
-  2. Add the Cloudinary keys, then do the T-39 photo check under Pending.
+- **Continue here:** T-39 Lost & Found is built, tested and on `main` together with T-37, T-25 and T-26; the live site still runs the older version.
+- **Done (2026-12-25):** all photos other people can see lose GPS/metadata on upload; signed-in header fits from 360px; full local browser test of Lost & Found passed (lost and found flows, false claims, number privacy, returned/reopen/close, admin hide/unhide, 360px pages, notifications in test mode). Photos were not tested.
+- **Next, in this order (1, 2 and 4 need the owner):**
+  1. Production database: check which migrations are missing (read-only), then apply them with the owner's approval (`npx prisma migrate deploy` with the production `DATABASE_URL`); expected: the T-37 and T-25 ones and `20261224174259_lost_found`. Not touched so far.
+  2. Owner adds the Cloudinary keys to `.env` and Vercel; then do the T-39 photo check under Pending.
+  3. In Vercel, check `NEXT_PUBLIC_SITE_URL` is the real web address (SMS and email links use it).
+  4. Deploy with the owner's approval, then test Lost & Found and a real photo upload on the live site.
   - On a new machine: `.env` is not in Git, so copy it separately (keys listed in `.env.example`), then `npm install` and `npx prisma migrate dev`.
-- T-37 COD-first launch built and tested on its branch; awaiting owner review (no merge or deploy yet). T-38 PayHere marketplace: send the questions in docs/PAYHERE_MARKETPLACE_QUESTIONS.md.
-- Marketplace benchmark: launch-blocker (P0) list approved 2026-12-22: [report](docs/MARKETPLACE_BENCHMARK_REPORT.md) · [roadmap](docs/MARKETPLACE_FEATURE_ROADMAP.md) · [backlog](docs/MARKETPLACE_FEATURE_BACKLOG.md). T-25 and T-26 (attempt limits, guest cash-order cap) built on this branch, awaiting review; next P0: T-27, T-29, MP-01–MP-03.
+- T-37 COD-first launch built, tested and merged into `main`; not deployed. T-38 PayHere marketplace: send the questions in docs/PAYHERE_MARKETPLACE_QUESTIONS.md.
+- Marketplace benchmark: launch-blocker (P0) list approved 2026-12-22: [report](docs/MARKETPLACE_BENCHMARK_REPORT.md) · [roadmap](docs/MARKETPLACE_FEATURE_ROADMAP.md) · [backlog](docs/MARKETPLACE_FEATURE_BACKLOG.md). T-25 and T-26 (attempt limits, guest cash-order cap) built and merged into `main`; next P0: T-27, T-29, MP-01–MP-03.
 - Demo shops (branch `demo-shops-prep`): `Vendor.isDemo` (browsable, never purchasable) + 3 demo shops / 30 products prepared and verified locally; report approved 2026-12-21. Production import not run — needs Cloudinary keys, merge + deploy, `vendor_is_demo` migration, then approval of the Production dry-run (docs/DEMO_SHOPS_AND_PRODUCTS_REPORT.md).
 - Partial: T-04, T-05, T-06, T-08, T-20, T-22 partial (awaiting Cloudinary keys), T-07 + T-11 + T-21 partial (awaiting PayHere sandbox keys), awaiting review/commit
 
@@ -104,7 +108,6 @@ Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/P
 - Wishlist: header link shows only at ≥ 640px (like Orders; no account menu on mobile yet, `/wishlist` is reachable by URL); no save button on product cards; the 100-item cap is checked before the insert, not under a lock; vendors/admins can save products too (any signed-in role).
 - Coupons: no per-customer limit (one person can use a code until its total limit runs out); a coupon use comes back only when the whole order is cancelled; an admin coupon is paid back to shops through the ledger for COD orders (T-37); coupons can't be edited (switch off + create new); admin/vendor lists show the newest 200.
 - Featured slots: the home row shows 8 (newest featured first) with no rotation, so a few Premium shops can fill it; no "Featured" badge on product cards; a featured product that goes DRAFT or is admin-hidden keeps its slot until the vendor unfeatures it (only archiving frees it automatically); the row reads the 200 newest featured candidates.
-- Header at 375px overflows by ~3px when signed in as a vendor (My shop + Sign out + cart + menu; seen on `/vendor/products` too, pre-existing, not T-18).
 - Cart lives in localStorage (per browser, not synced to the account).
 - Dev session JWT can point at a deleted user (header shows signed in, server treats as guest) — sign out/in fixes it.
 - `@vitejs/plugin-react` latest needs Babel 8 (conflicts with shadcn's Babel 7) — not installed; Vitest transforms JSX without it.
