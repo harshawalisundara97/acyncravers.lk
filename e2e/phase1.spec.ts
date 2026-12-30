@@ -150,6 +150,12 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await expect(vendor.getByText("Saved.")).toBeVisible();
   });
 
+  // Opened before the first sale, saved after it (see below).
+  const staleEdit = await vendor.context().newPage();
+  await staleEdit.goto("/vendor/products");
+  await staleEdit.getByRole("link", { name: PRODUCT }).click();
+  await expect(staleEdit.getByLabel("Stock")).toHaveValue("5");
+
   await test.step("guest finds the product and places a COD order", async () => {
     await guest.goto(`/shop?q=${encodeURIComponent(PRODUCT)}`);
     await guest.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
@@ -173,13 +179,55 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await expect(guest.getByText("LKR 2,850.00")).toBeVisible();
     await expect(guest.getByRole("radio", { name: /card/i })).toHaveCount(0); // card payments are off
     await expect(guest.getByRole("radio", { name: /Cash on delivery/ })).toBeChecked();
+
+    // A refused order keeps the district and everything typed.
+    await guest.getByLabel("Mobile number").fill("123");
+    await guest.getByRole("button", { name: "Place order" }).click();
+    await expect(guest.getByText(/Enter a Sri Lankan mobile number/)).toBeVisible();
+    await expect(guest.getByLabel("District")).toHaveValue("Colombo");
+    await expect(guest.getByLabel("City")).toHaveValue("Colombo");
+    await guest.getByLabel("Mobile number").fill(GUEST.phone);
+
+    // The same cart submitted from a second tab, arriving after the first order: still one order.
+    const tab = await guest.context().newPage();
+    await tab.goto("/checkout");
+    await tab.getByLabel("Full name").fill(GUEST.name);
+    await tab.getByLabel("Mobile number").fill(GUEST.phone);
+    await tab.getByLabel("Address", { exact: true }).fill("1 Galle Road");
+    await tab.getByLabel("City").fill("Colombo");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let sent = () => {};
+    const submitted = new Promise<void>((resolve) => (sent = resolve));
+    await tab.route("**/checkout", async (route) => {
+      if (route.request().method() !== "POST" || !(route.request().postData() ?? "").includes("checkoutKey")) return route.continue();
+      sent();
+      await held;
+      await route.continue();
+    });
+    await tab.getByRole("button", { name: "Place order" }).click();
+    await submitted;
+
     await guest.getByRole("button", { name: "Place order" }).click();
     await expect(guest).toHaveURL(/\/orders\/[^/?]+\?placed=1$/);
+    release();
+    await expect(tab).toHaveURL(guest.url());
+    await tab.close();
     orderNumber = decodeURIComponent(/\/orders\/([^/?]+)/.exec(guest.url())![1]);
     await expect(guest.getByText(orderNumber).first()).toBeVisible();
 
     await expectSms("+94779876543", `order ${orderNumber} placed`);
     await expectSms("+94771234567", `new order ${orderNumber} for ${SHOP}`);
+  });
+
+  await test.step("saving a product page opened before the sale keeps the stock that is left", async () => {
+    await staleEdit.getByLabel("Description").fill("Edited while it was selling.");
+    await staleEdit.getByRole("button", { name: "Save changes" }).click();
+    await expect(staleEdit).toHaveURL(/\/vendor\/products$/);
+    await staleEdit.getByRole("link", { name: PRODUCT }).click();
+    await expect(staleEdit.getByLabel("Description")).toHaveValue("Edited while it was selling.");
+    await expect(staleEdit.getByLabel("Stock")).toHaveValue("4"); // 5 − one order, although two tabs submitted it
+    await staleEdit.close();
   });
 
   await test.step("vendor confirms and ships the order", async () => {
@@ -273,6 +321,45 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await expect(guest.getByRole("heading", { name: "Order cancelled" })).toBeVisible();
     const second = decodeURIComponent(/\/orders\/([^/?]+)/.exec(guest.url())![1]);
     await expectSms("+94771234567", `order ${second} was cancelled by the customer`);
+  });
+
+  await test.step("after sign-out, the next person on the browser can't see the customer's order", async () => {
+    const shared = await newPage(browser);
+    await shared.goto("/sign-up?callbackUrl=%2Fshop");
+    await shared.getByLabel("Name", { exact: true }).fill("E2E Customer");
+    await shared.getByLabel("Email").fill("e2e-customer@example.com");
+    await shared.getByLabel("Password").fill("e2e-customer-password");
+    await shared.getByRole("button", { name: "Create account" }).click();
+    await expect(shared).toHaveURL(/\/shop$/);
+    await shared.goto(`/shop?q=${encodeURIComponent(PRODUCT)}`);
+    await shared.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
+    await shared.getByRole("button", { name: "Add to cart" }).click();
+    await expect(shared.getByText("Added to cart")).toBeVisible();
+    await shared.goto("/checkout");
+    await shared.getByLabel("Full name").fill("E2E Customer");
+    await shared.getByLabel("Mobile number").fill("0775550000");
+    await shared.getByLabel("Address", { exact: true }).fill("77 Private Lane");
+    await shared.getByLabel("City").fill("Kandy");
+    await shared.getByLabel("District").selectOption("Kandy");
+    await shared.getByRole("button", { name: "Place order" }).click();
+    await expect(shared).toHaveURL(/placed=1$/);
+    await expect(shared.getByText(/77 Private Lane/)).toBeVisible();
+    const own = new URL(shared.url()).pathname;
+
+    await shared.getByRole("button", { name: "Sign out" }).click();
+    await expect(shared.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+    const cannotSee = async () => {
+      await shared.goto(own);
+      await expect(shared.getByText("This page could not be found.")).toBeVisible();
+      await expect(shared.getByText(/77 Private Lane/)).toHaveCount(0);
+      await shared.goto("/orders");
+      await expect(shared.getByRole("heading", { name: "Look up an order" })).toBeVisible();
+      await expect(shared.getByRole("link", { name: new RegExp(own.split("/").pop()!) })).toHaveCount(0);
+    };
+    await cannotSee();
+    await signIn(shared, VENDOR.email, VENDOR.password, "/shop");
+    await cannotSee();
+    await shared.context().close();
   });
 
   await test.step("screens fit a phone", async () => {

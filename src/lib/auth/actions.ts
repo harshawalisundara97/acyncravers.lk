@@ -1,8 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
+import { RECENT_ORDERS_COOKIE } from "@/lib/checkout/recent-orders";
 import { db } from "@/lib/db";
 import { TOO_MANY, clientIp } from "@/lib/rate-limit/rules";
 import { takeAttempt } from "@/lib/rate-limit/server";
@@ -64,5 +65,7 @@ export async function signInWithGoogle(formData: FormData) {
 }
 
 export async function signOutAction() {
+  // Orders opened in this browser hold an address and phone number: the next person must not see them.
+  (await cookies()).delete(RECENT_ORDERS_COOKIE);
   await signOut({ redirectTo: "/" });
 }

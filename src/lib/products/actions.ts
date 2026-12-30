@@ -8,9 +8,26 @@ import { lockVendorRow } from "@/lib/subscriptions/lock";
 import { getFeaturedSlots, getProductAllowance } from "@/lib/subscriptions/server";
 import { planImages } from "./images";
 import { featureError, featuredAllowance, limitError, nextFreeSlug, productSlugBase } from "./rules";
-import { featureSchema, productIdSchema, productSchema, type ProductInput } from "./schemas";
+import { featureSchema, productIdSchema, productSchema, variantLabel, type ProductInput } from "./schemas";
 
-export type FormState = { error?: string; ok?: boolean } | undefined;
+export type FormState =
+  | {
+      error?: string;
+      ok?: boolean;
+      /** Stock changes refused because it moved since the form was opened: variant id → stock now. */
+      currentStock?: Record<string, number>;
+    }
+  | undefined;
+
+/** Stock moved while the vendor was editing it (nothing written). */
+class StockChangedError extends Error {
+  constructor(
+    readonly variant: ProductInput["variants"][number] & { id: string },
+    readonly stock: number,
+  ) {
+    super("Stock changed.");
+  }
+}
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002";
@@ -44,7 +61,7 @@ async function approvedVendor(userId: string) {
 }
 
 function variantData(v: ProductInput["variants"][number]) {
-  return { size: v.size, colour: v.colour, sku: v.sku, priceCents: v.price, stock: v.stock };
+  return { size: v.size, colour: v.colour, sku: v.sku, priceCents: v.price };
 }
 
 async function categoryExists(id: string): Promise<boolean> {
@@ -95,7 +112,7 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
           description: input.description,
           priceCents: input.price,
           status: input.status,
-          variants: { create: input.variants.map(variantData) },
+          variants: { create: input.variants.map((v) => ({ ...variantData(v), stock: v.stock })) },
           images: { create: images.plan.create },
         },
       });
@@ -113,7 +130,8 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
 
 /**
  * Edits one of the vendor's own products. Variants/images missing from the submission are
- * deleted (order items keep their snapshots). An archived product stays archived — use restore.
+ * deleted (order items keep their snapshots). Stock is written only where the vendor changed it, and
+ * only if nothing was sold or returned since the form was opened. An archived product stays archived — use restore.
  */
 export async function updateProduct(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireRole(["VENDOR"], "/vendor/products");
@@ -137,11 +155,14 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
   if (input.variants.some((v) => v.id && !variantIds.has(v.id))) {
     return { error: "Unknown variant. Reload and try again." };
   }
+  if (input.variants.some((v) => v.id && v.stockWas === undefined)) {
+    return { error: "This page is out of date. Reload and try again." };
+  }
   const images = planImages(input.images, new Set(product.images.map((i) => i.id)), user.id, "products");
   if (!images.ok) return { error: images.error };
 
   const keptVariants = input.variants.flatMap((v) => (v.id ? [v.id] : []));
-  await db.$transaction(async (tx) => {
+  const save = db.$transaction(async (tx) => {
     await tx.product.update({
       where: { id: product.id },
       data: {
@@ -154,8 +175,17 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
     });
     await tx.productVariant.deleteMany({ where: { productId: product.id, id: { notIn: keptVariants } } });
     for (const v of input.variants) {
-      if (v.id) await tx.productVariant.update({ where: { id: v.id }, data: variantData(v) });
-      else await tx.productVariant.create({ data: { ...variantData(v), productId: product.id } });
+      const { id } = v;
+      if (!id) {
+        await tx.productVariant.create({ data: { ...variantData(v), stock: v.stock, productId: product.id } });
+        continue;
+      }
+      await tx.productVariant.update({ where: { id }, data: variantData(v) });
+      if (v.stock === v.stockWas) continue;
+      const { count } = await tx.productVariant.updateMany({ where: { id, stock: v.stockWas }, data: { stock: v.stock } });
+      if (count === 1) continue;
+      const fresh = await tx.productVariant.findUnique({ where: { id }, select: { stock: true } });
+      throw new StockChangedError({ ...v, id }, fresh?.stock ?? 0);
     }
     await tx.productImage.deleteMany({
       where: { productId: product.id, id: { notIn: images.plan.keep.map((i) => i.id) } },
@@ -167,6 +197,16 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
       await tx.productImage.createMany({ data: images.plan.create.map((img) => ({ ...img, productId: product.id })) });
     }
   });
+  try {
+    await save;
+  } catch (error) {
+    if (!(error instanceof StockChangedError)) throw error;
+    const label = variantLabel(error.variant);
+    return {
+      error: `Stock changed while you were editing${label ? ` (${label})` : ""}: ${error.stock} left now. Nothing was saved. Check the stock number, then save again.`,
+      currentStock: { [error.variant.id]: error.stock },
+    };
+  }
 
   redirect("/vendor/products");
 }

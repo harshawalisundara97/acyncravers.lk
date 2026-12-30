@@ -40,6 +40,8 @@ export const variantSchema = z.object({
     .int({ error: "Stock must be a whole number." })
     .min(0, { error: "Stock cannot be negative." })
     .max(MAX_STOCK, { error: `Stock must be ${MAX_STOCK} or less.` }),
+  /** Existing variants: the stock shown when the form was opened, to notice sales since then. */
+  stockWas: z.coerce.number().int().optional(),
 });
 export type VariantInput = z.infer<typeof variantSchema>;
 

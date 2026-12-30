@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
 /**
- * Order confirmation (`?placed=1` after a COD checkout, `?payhere=return|cancelled` back from PayHere)
+ * Order confirmation (`?placed=1` after a COD checkout, `?placed=earlier` when a repeat had other details, `?payhere=return|cancelled` back from PayHere)
  * and tracking page: payment state, status, courier and tracking per shop.
  */
 export default function OrderPage({ params, searchParams }: PageProps<"/orders/[orderNumber]">) {
@@ -163,6 +163,13 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[orderNum
         )}
         <h1 className="font-heading text-3xl font-bold tracking-tight">{heading}</h1>
         <p className="text-muted-foreground">{intro}</p>
+        {placed === "earlier" && (
+          <p role="alert" className="rounded-lg border border-neon-cyan/40 bg-neon-cyan/10 px-4 py-3 text-sm">
+            You already placed this order, so the details you just entered were not saved. Check the delivery address, phone number and
+            payment below.
+            {order.vendorOrders.some((vo) => customerCanCancel(vo.status)) && " If something is wrong, cancel this order and place a new one."}
+          </p>
+        )}
         {unpaid && (
           <div className="mt-2">
             <UnpaidOrderActions orderNumber={order.orderNumber} canPay={canResumePayment(order, new Date())} />

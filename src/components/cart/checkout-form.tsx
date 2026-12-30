@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { postToPayhere } from "@/components/subscriptions/payhere-checkout-form";
-import { useCart, cartActions } from "@/lib/cart/use-cart";
+import { useCart, useCheckoutKey, cartActions } from "@/lib/cart/use-cart";
 import { placeOrder, type CheckoutState } from "@/lib/checkout/actions";
 import { setDeliveryDistrict, useDeliveryDistrict } from "@/lib/delivery/use-district";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,7 @@ export function CheckoutForm({
 }) {
   const router = useRouter();
   const { items, hydrated } = useCart();
+  const checkoutKey = useCheckoutKey(); // same cart → same key, so a repeated submit can't order twice
   const [state, formAction, pending] = useActionState<CheckoutState, FormData>(placeOrder, undefined);
   // Coupon: the code typed in the box, and the one applied (quoted by the server, sent with the order).
   const [couponInput, setCouponInput] = useState("");
@@ -60,11 +61,8 @@ export function CheckoutForm({
   // A coupon refused when placing the order (e.g. its last use just went): drop it so the totals
   // are re-quoted without it, and keep the message (adjusting state during render, not in an effect).
   const [seenState, setSeenState] = useState(state);
-  // React resets the form after each action; re-mounting the district select keeps the chosen one.
-  const [formVersion, setFormVersion] = useState(0);
   if (state !== seenState) {
     setSeenState(state);
-    setFormVersion((v) => v + 1);
     if (state?.couponError) {
       setAppliedCoupon(null);
       setCouponInput(state.values?.couponCode ?? "");
@@ -86,14 +84,15 @@ export function CheckoutForm({
 
   const orderNumber = state?.orderNumber;
   const payhere = state?.payhere;
+  const changed = state?.orderNumber ? state.changed : undefined;
   const [method, setMethod] = useState<"COD" | "PAYHERE">(defaults.paymentMethod === "PAYHERE" && cardAvailable ? "PAYHERE" : "COD");
   useEffect(() => {
     if (!orderNumber) return;
     cartActions.clear();
     // Card: the order holds its stock until PayHere confirms (or it is cancelled / expires).
     if (payhere) postToPayhere(payhere.action, payhere.fields);
-    else router.replace(`/orders/${orderNumber}?placed=1`);
-  }, [orderNumber, payhere, router]);
+    else router.replace(`/orders/${orderNumber}?placed=${changed ? "earlier" : "1"}`);
+  }, [orderNumber, payhere, changed, router]);
 
   if (orderNumber) {
     return <p aria-live="polite">{payhere ? "Order saved — opening PayHere to pay by card…" : "Order placed — opening your confirmation…"}</p>;
@@ -121,8 +120,19 @@ export function CheckoutForm({
   const couponToSend = plan.coupon?.code ?? "";
 
   return (
-    <form action={formAction} onSubmit={() => setSubmittedFor(itemsJson)} className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        // Submitted here, not by `action`: React resets the form after an action, so a refusal moved the
+        // district to the first in the list while the fee stayed for the chosen one.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        setSubmittedFor(itemsJson);
+        startTransition(() => formAction(data));
+      }}
+      className="grid gap-8 lg:grid-cols-[1fr_22rem]">
       <input type="hidden" name="items" value={itemsJson} />
+      <input type="hidden" name="checkoutKey" value={checkoutKey} />
       <input type="hidden" name="quotedTotalCents" value={plan.totalCents} />
       <input type="hidden" name="couponCode" value={couponToSend} />
       <div className="flex min-w-0 flex-col gap-8">
@@ -161,7 +171,7 @@ export function CheckoutForm({
             <Field name="city" label="City" defaults={fieldDefaults} autoComplete="address-level2" required maxLength={60} />
             <div className="space-y-2">
               <Label htmlFor="district">District</Label>
-              <DistrictSelect key={formVersion} id="district" name="district" required value={district ?? ""} onChange={setDeliveryDistrict} />
+              <DistrictSelect id="district" name="district" required value={district ?? ""} onChange={setDeliveryDistrict} />
             </div>
             <Field name="postalCode" label="Postal code (optional)" defaults={fieldDefaults} autoComplete="postal-code" inputMode="numeric" maxLength={5} />
           </div>

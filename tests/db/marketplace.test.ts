@@ -29,6 +29,7 @@ const { vendorBalance } = await import("@/lib/finance/server");
 const reports = await import("@/lib/finance/reports");
 const { parsePeriod } = await import("@/lib/finance/period");
 const returns = await import("@/lib/returns/actions");
+const { updateProduct } = await import("@/lib/products/actions");
 const { saveDeliverySettings } = await import("@/lib/delivery/actions");
 
 const form = (fields: Record<string, string>) => {
@@ -132,6 +133,91 @@ const stock = async (s: Shop) => (await db.productVariant.findUniqueOrThrow({ wh
 const status = async (id: string) => (await db.order.findUniqueOrThrow({ where: { id } })).paymentStatus;
 const balance = (s: Shop) => vendorBalance(db, s.id);
 const allMatches = async () => expect(await reports.ledgerMismatches()).toEqual([]);
+
+describe("repeated checkouts", () => {
+  const checkoutKey = "0123456789abcdef0123456789abcdef";
+
+  it("says whether a repeat asked for something other than the order already placed", async () => {
+    type Input = Parameters<typeof placeCodOrder>[0];
+    const place = (extra: Partial<Input> = {}) =>
+      placeCodOrder({ items: [{ variantId: a.variantId, quantity: 1 }], contact, customerId: null, now: new Date(), checkoutKey, ...extra });
+    const first = await place();
+    expect(first).toMatchObject({ repeated: false, changed: false });
+    expect(await place()).toMatchObject({ id: first.id, repeated: true, changed: false });
+    const patches: Partial<Input["contact"]>[] = [
+      { fullName: "Kamal" },
+      { phone: "+94770000009" },
+      { email: "other@example.test" },
+      { line1: "99 New Road" },
+      { line2: "Flat 2" },
+      { city: "Elsewhere" },
+      { district: "Jaffna" },
+      { postalCode: "40000" },
+    ];
+    const others: Partial<Input>[] = [...patches.map((p) => ({ contact: { ...contact, ...p } })), { paymentMethod: "PAYHERE" }, { couponCode: "ANY10" }];
+    for (const other of others) {
+      expect(await place(other), JSON.stringify(other)).toMatchObject({ id: first.id, changed: true });
+    }
+    expect(await db.order.count()).toBe(1);
+  });
+
+  it("does not call a signed-in customer's repeat changed because of the email, which orders don't store for them", async () => {
+    const buyer = await makeUser("buyer@example.com", "CUSTOMER");
+    const repeat = () => placeCodOrder({ items: [{ variantId: a.variantId, quantity: 1 }], contact, customerId: buyer.id, now: new Date(), checkoutKey });
+    await repeat();
+    expect(await repeat()).toMatchObject({ repeated: true, changed: false });
+  });
+
+  it("the same checkout sent five times at once places one order and takes stock once", async () => {
+    const tries = await Promise.all(Array.from({ length: 5 }, () => order([[a, 2]], { checkoutKey })));
+    expect(new Set(tries.map((o) => o.id)).size).toBe(1);
+    expect(await db.order.count()).toBe(1);
+    expect(await stock(a)).toBe(8);
+  });
+
+  it("a late repeat still gets its order when the last item is gone and the price has changed", async () => {
+    await db.productVariant.update({ where: { id: a.variantId }, data: { stock: 1 } });
+    const first = await order([[a, 1]], { checkoutKey, expectedTotalCents: 1300_00 });
+    await db.product.updateMany({ where: { vendorId: a.id }, data: { priceCents: 2000_00 } });
+    expect((await order([[a, 1]], { checkoutKey, expectedTotalCents: 1300_00 })).id).toBe(first.id);
+    expect(await stock(a)).toBe(0);
+  });
+
+  it("another cart, and another customer with the same key, get their own orders", async () => {
+    const buyer = await makeUser("buyer@example.com", "CUSTOMER");
+    const guest = await order([[a, 1]], { checkoutKey });
+    const other = await order([[a, 1]], { checkoutKey: "f".repeat(32) });
+    const signedIn = await order([[a, 1]], { checkoutKey, customerId: buyer.id });
+    expect(new Set([guest.id, other.id, signedIn.id]).size).toBe(3);
+    expect(await stock(a)).toBe(7);
+  });
+});
+
+describe("editing a product while it sells", () => {
+  const edit = async (stockNow: string, stockWas: string, description = "New words") => {
+    as(a.user);
+    const p = await db.product.findFirstOrThrow({ where: { vendorId: a.id } });
+    const fd = form({ id: p.id, name: p.name, description, categoryId: p.categoryId, price: "1000", status: "ACTIVE", images: "[]" });
+    fd.set("variants", JSON.stringify([{ id: a.variantId, stock: stockNow, stockWas }]));
+    return updateProduct(undefined, fd);
+  };
+
+  it("saving other details keeps the stock that is left", async () => {
+    await order([[a, 2]]);
+    expect(await edit("10", "10")).toBeUndefined();
+    expect(await stock(a)).toBe(8);
+    expect(await db.product.findFirstOrThrow({ where: { vendorId: a.id } })).toMatchObject({ description: "New words" });
+  });
+
+  it("a new stock number is refused if some sold meanwhile, saving nothing, then accepted", async () => {
+    await order([[a, 2]]);
+    expect(await edit("20", "10")).toMatchObject({ currentStock: { [a.variantId]: 8 } });
+    expect(await stock(a)).toBe(8);
+    expect((await db.product.findFirstOrThrow({ where: { vendorId: a.id } })).description).toBeNull();
+    expect(await edit("20", "8")).toBeUndefined();
+    expect(await stock(a)).toBe(20);
+  });
+});
 
 describe("delivery fee and commission at checkout", () => {
   it("charges each shop's fee for the district, and fixes commission on the items only", async () => {

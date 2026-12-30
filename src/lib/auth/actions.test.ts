@@ -10,19 +10,20 @@ vi.mock("next-auth", () => {
   }
   return { AuthError, CredentialsSignin };
 });
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }) }));
+const jar = { delete: vi.fn() };
+vi.mock("next/headers", () => ({ cookies: async () => jar, headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }) }));
 vi.mock("@/auth", () => ({ signIn: vi.fn(), signOut: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique: vi.fn(), create: vi.fn() } } }));
 vi.mock("./password", () => ({ hashPassword: vi.fn(async () => "hash"), verifyPassword: vi.fn() }));
 vi.mock("@/lib/rate-limit/server", () => ({ takeAttempt: vi.fn(), clearAttempts: vi.fn() }));
 
 const { CredentialsSignin } = await import("next-auth");
-const { signIn } = await import("@/auth");
+const { signIn, signOut } = await import("@/auth");
 const { db } = await import("@/lib/db");
 const { verifyPassword } = await import("./password");
 const { takeAttempt, clearAttempts } = await import("@/lib/rate-limit/server");
 const { TooManySignIns, authorizePassword } = await import("./credentials");
-const { signInWithPassword, signUpWithPassword } = await import("./actions");
+const { signInWithPassword, signOutAction, signUpWithPassword } = await import("./actions");
 
 const form = (fields: Record<string, string>) => {
   const fd = new FormData();
@@ -80,5 +81,14 @@ describe("sign-in and sign-up forms", () => {
     expect(takeAttempt).toHaveBeenCalledWith([["signUpIp", "203.0.113.7"]]);
     expect(db.user.findUnique).not.toHaveBeenCalled();
     expect(db.user.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("sign out", () => {
+  it("forgets the orders remembered in this browser, so the next person can't open them", async () => {
+    await signOutAction();
+    expect(jar.delete).toHaveBeenCalledWith("acr_guest_orders");
+    expect(signOut).toHaveBeenCalledWith({ redirectTo: "/" });
+    expect(jar.delete.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(signOut).mock.invocationCallOrder[0]);
   });
 });

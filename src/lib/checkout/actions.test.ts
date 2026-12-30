@@ -59,6 +59,11 @@ const ORDER = {
   shippingPhone: "+94771234567",
   shippingLine1: "12 Galle Rd",
   shippingCity: "Colombo",
+  paymentMethod: "COD" as "COD" | "PAYHERE",
+  paymentStatus: "PENDING" as "PENDING" | "PAID",
+  createdAt: new Date(),
+  repeated: false,
+  changed: false,
 };
 
 beforeEach(() => {
@@ -85,20 +90,53 @@ describe("placeOrder", () => {
       customerId: null,
       contact: { phone: "+94771234567", district: "Colombo" },
     });
-    expect(jar.set).toHaveBeenCalledWith("acr_my_orders", "cmorder000001", expect.objectContaining({ httpOnly: true, path: "/" }));
+    expect(jar.set).toHaveBeenCalledWith("acr_guest_orders", "cmorder000001", expect.objectContaining({ httpOnly: true, path: "/" }));
     expect(notifyOrderPlaced).toHaveBeenCalledWith("cmorder000001");
   });
 
   it("keeps the guest's earlier orders in the list", async () => {
     jar.get.mockReturnValue({ value: "cmorder000000" });
     await placeOrder(undefined, form());
-    expect(jar.set).toHaveBeenCalledWith("acr_my_orders", "cmorder000001.cmorder000000", expect.anything());
+    expect(jar.set).toHaveBeenCalledWith("acr_guest_orders", "cmorder000001.cmorder000000", expect.anything());
   });
 
   it("links the order to the signed-in user", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1", name: null, email: null, role: "CUSTOMER" });
     await placeOrder(undefined, form());
     expect(vi.mocked(server.placeCodOrder).mock.calls[0][0].customerId).toBe("u1");
+  });
+
+  it("does not remember a signed-in customer's order in the browser (their account shows it)", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1", name: null, email: null, role: "CUSTOMER" });
+    await placeOrder(undefined, form());
+    expect(jar.set).not.toHaveBeenCalled();
+  });
+
+  it("passes on a well-formed checkout key only", async () => {
+    const checkoutKey = "0123456789abcdef0123456789abcdef";
+    await placeOrder(undefined, form({ checkoutKey }));
+    expect(vi.mocked(server.placeCodOrder).mock.calls[0][0].checkoutKey).toBe(checkoutKey);
+    await placeOrder(undefined, form({ checkoutKey: "short" }));
+    expect(vi.mocked(server.placeCodOrder).mock.calls[1][0].checkoutKey).toBeNull();
+  });
+
+  it("answers a repeated request with the first order: no second notification, not counted", async () => {
+    vi.mocked(server.placeCodOrder).mockResolvedValue({ ...ORDER, repeated: true });
+    expect(await placeOrder(undefined, form())).toEqual({ orderNumber: ORDER.orderNumber });
+    expect(notifyOrderPlaced).not.toHaveBeenCalled();
+    expect(giveBack).toHaveBeenCalled();
+    expect(jar.set).toHaveBeenCalled(); // a guest whose first response was lost still needs access
+  });
+
+  it("tells the form when a repeated request had different details", async () => {
+    vi.mocked(server.placeCodOrder).mockResolvedValue({ ...ORDER, repeated: true, changed: true });
+    expect(await placeOrder(undefined, form())).toEqual({ orderNumber: ORDER.orderNumber, changed: true });
+  });
+
+  it("does not open card payment for an earlier order whose details differ", async () => {
+    vi.mocked(server.placeCodOrder).mockResolvedValue({ ...ORDER, repeated: true, changed: true, paymentMethod: "PAYHERE" });
+    const state = await placeOrder(undefined, form({ paymentMethod: "PAYHERE", email: "n@x.lk" }));
+    expect(state).toEqual({ orderNumber: ORDER.orderNumber, changed: true });
   });
 
   it("validates the cart and address before touching the database", async () => {
@@ -143,6 +181,7 @@ describe("placeOrder", () => {
 
 describe("placeOrder — PayHere card", () => {
   it("places an unpaid card order and returns signed sandbox checkout fields (no notification yet)", async () => {
+    vi.mocked(server.placeCodOrder).mockResolvedValue({ ...ORDER, paymentMethod: "PAYHERE" });
     const state = await placeOrder(undefined, form({ paymentMethod: "PAYHERE", email: "Nimal@X.lk" }));
     expect(vi.mocked(server.placeCodOrder).mock.calls[0][0].paymentMethod).toBe("PAYHERE");
     expect(state?.orderNumber).toBe("ACR-261125-AAAAAA");
@@ -177,9 +216,21 @@ describe("placeOrder — PayHere card", () => {
     expect(notifyOrderPlaced).toHaveBeenCalled();
   });
 
+  it("a repeated card request pays for the same order, but never one already settled", async () => {
+    const card = { ...ORDER, repeated: true, paymentMethod: "PAYHERE" as const };
+    vi.mocked(server.placeCodOrder).mockResolvedValue(card);
+    const again = await placeOrder(undefined, form({ paymentMethod: "PAYHERE", email: "n@x.lk" }));
+    expect(again?.payhere?.fields.order_id).toMatch(/^ORD-cmorder000001-/);
+    vi.mocked(server.placeCodOrder).mockResolvedValue({ ...card, paymentStatus: "PAID" });
+    expect(await placeOrder(undefined, form({ paymentMethod: "PAYHERE", email: "n@x.lk" }))).toEqual({ orderNumber: ORDER.orderNumber });
+    vi.mocked(server.placeCodOrder).mockResolvedValue({ ...ORDER, repeated: true }); // first was cash
+    expect(await placeOrder(undefined, form({ paymentMethod: "PAYHERE", email: "n@x.lk" }))).toEqual({ orderNumber: ORDER.orderNumber });
+  });
+
   it("uses the account email for signed-in buyers and needs an email for guests", async () => {
     expect((await placeOrder(undefined, form({ paymentMethod: "PAYHERE" })))?.error).toMatch(/email/);
     expect(server.placeCodOrder).not.toHaveBeenCalled();
+    vi.mocked(server.placeCodOrder).mockResolvedValue({ ...ORDER, paymentMethod: "PAYHERE" });
     vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1", name: null, email: "acc@x.lk", role: "CUSTOMER" });
     const state = await placeOrder(undefined, form({ paymentMethod: "PAYHERE" }));
     expect(state?.payhere?.fields.email).toBe("acc@x.lk");

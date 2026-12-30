@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useId, useRef, useState } from "react";
+import { startTransition, useActionState, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,7 @@ import { MAX_PRODUCT_IMAGES, MAX_PRODUCT_VARIANTS } from "@/lib/products/schemas
 const selectClass =
   "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30";
 
-type VariantRow = { key: string; id?: string; size: string; colour: string; sku: string; price: string; stock: string };
+type VariantRow = { key: string; id?: string; size: string; colour: string; sku: string; price: string; stock: string; stockWas?: string };
 type ImageItem = { key: string; url: string } & ({ id: string } | { upload: UploadedImage });
 
 export type ProductFormDefaults = {
@@ -24,7 +24,7 @@ export type ProductFormDefaults = {
   /** LKR as text, e.g. "2500.00". */
   price: string;
   status: "DRAFT" | "ACTIVE" | "ARCHIVED";
-  variants: Omit<VariantRow, "key">[];
+  variants: Omit<VariantRow, "key" | "stockWas">[];
   images: { id: string; url: string }[];
 };
 
@@ -51,11 +51,23 @@ export function ProductForm({ categories, defaults }: { categories: { id: string
   const [categoryId, setCategoryId] = useState(defaults.categoryId);
   const [price, setPrice] = useState(defaults.price);
   const [status, setStatus] = useState(defaults.status === "ACTIVE" ? "ACTIVE" : "DRAFT");
-  const [variants, setVariants] = useState<VariantRow[]>(() => defaults.variants.map((v, i) => ({ ...v, key: `${keyPrefix}v${i}` })));
+  const [variants, setVariants] = useState<VariantRow[]>(() => defaults.variants.map((v, i) => ({ ...v, stockWas: v.stock, key: `${keyPrefix}v${i}` })));
   const [images, setImages] = useState<ImageItem[]>(() => defaults.images.map((img, i) => ({ ...img, key: `${keyPrefix}i${i}` })));
   const [uploadKey, setUploadKey] = useState(0);
 
-  const setVariant = (key: string, field: keyof Omit<VariantRow, "key" | "id">, value: string) =>
+  // Stock moved while editing (e.g. a sale): show the current number, and edit from there.
+  const [seenState, setSeenState] = useState(state);
+  if (state !== seenState) {
+    setSeenState(state);
+    const current = state?.currentStock;
+    if (current) {
+      setVariants((rows) =>
+        rows.map((r) => (r.id && r.id in current ? { ...r, stock: String(current[r.id]), stockWas: String(current[r.id]) } : r)),
+      );
+    }
+  }
+
+  const setVariant = (key: string, field: keyof Omit<VariantRow, "key" | "id" | "stockWas">, value: string) =>
     setVariants((rows) => rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
 
   function moveImage(index: number) {
@@ -67,7 +79,7 @@ export function ProductForm({ categories, defaults }: { categories: { id: string
   }
 
   const variantsJson = JSON.stringify(
-    variants.map(({ id, size, colour, sku, price: p, stock }) => ({ ...(id ? { id } : {}), size, colour, sku, price: p, stock })),
+    variants.map(({ id, size, colour, sku, price: p, stock, stockWas }) => ({ ...(id ? { id, stockWas } : {}), size, colour, sku, price: p, stock })),
   );
   const imagesJson = JSON.stringify(
     images.map((img) =>
@@ -78,7 +90,17 @@ export function ProductForm({ categories, defaults }: { categories: { id: string
   );
 
   return (
-    <form action={formAction} className="space-y-8">
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        // Submitted here, not by `action` (kept for submits before the page is interactive): React resets
+        // the form after an action, so a refusal changed the category and visibility shown.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className="space-y-8"
+    >
       {defaults.id && <input type="hidden" name="id" value={defaults.id} />}
       <input type="hidden" name="variants" value={variantsJson} />
       <input type="hidden" name="images" value={imagesJson} />

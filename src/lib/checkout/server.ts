@@ -7,6 +7,7 @@ import { getPlatformSettings } from "@/lib/finance/server";
 import { purchasableProductWhere } from "@/lib/subscriptions/rules";
 import { claimCouponUse, loadCoupon } from "@/lib/coupons/server";
 import type { CouponRow } from "@/lib/coupons/rules";
+import type { Prisma } from "@/generated/prisma/client";
 import { MAX_OPEN_GUEST_COD, applyCoupon, buildOrderPlan, formatOrderNumber, type CartProblem, type OrderPlan, type PricedVariant } from "./rules";
 import type { CheckoutInput } from "./schemas";
 
@@ -95,6 +96,39 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002";
 }
 
+const PLACED_ORDER = {
+  id: true,
+  orderNumber: true,
+  totalCents: true,
+  shippingName: true,
+  shippingPhone: true,
+  shippingLine1: true,
+  shippingCity: true,
+  paymentMethod: true,
+  paymentStatus: true,
+  createdAt: true,
+} as const;
+
+/** What the customer typed or chose, to tell a plain repeat from one with corrected details. */
+const PLACED_DETAILS = { shippingLine2: true, shippingDistrict: true, shippingPostal: true, guestEmail: true, couponCode: true } as const;
+
+type PlacedDetails = Prisma.OrderGetPayload<{ select: typeof PLACED_ORDER & typeof PLACED_DETAILS }>;
+
+function asksForSomethingElse(placed: PlacedDetails, { contact, customerId, couponCode = null, paymentMethod = "COD" }: PlaceOrderInput): boolean {
+  return (
+    placed.shippingName !== contact.fullName ||
+    placed.shippingPhone !== contact.phone ||
+    placed.shippingLine1 !== contact.line1 ||
+    placed.shippingLine2 !== (contact.line2 ?? null) ||
+    placed.shippingCity !== contact.city ||
+    placed.shippingDistrict !== contact.district ||
+    placed.shippingPostal !== (contact.postalCode ?? null) ||
+    (customerId === null && placed.guestEmail !== (contact.email ?? null)) || // not stored for signed-in customers
+    placed.couponCode !== couponCode ||
+    placed.paymentMethod !== paymentMethod
+  );
+}
+
 export type PlaceOrderInput = {
   items: CartItem[];
   contact: CheckoutInput;
@@ -106,6 +140,8 @@ export type PlaceOrderInput = {
   paymentMethod?: "COD" | "PAYHERE";
   /** The total the customer agreed to; a different current total refuses the order. */
   expectedTotalCents?: number;
+  /** Random key for this cart from the browser; the same customer sending it again gets the first order back. */
+  checkoutKey?: string | null;
 };
 
 /**
@@ -114,14 +150,25 @@ export type PlaceOrderInput = {
  * with a conditional update (`stock >= qty`), so two buyers racing for the last unit can't both win.
  * A coupon is re-read and re-checked here too, and one use is claimed with a conditional update.
  * Guest cash orders are capped per phone number (`GuestLimitError`), counted under a lock on that number.
+ * A repeat of a request already placed (same `checkoutKey` and customer) returns that order with
+ * `repeated: true` and writes nothing (`changed: true` when it asked for other details, which are not saved); simultaneous repeats wait for each other on a lock.
  * Throws `CheckoutError` (nothing written) when any line is unavailable or short, and
  * `CouponError` when the coupon can't be used (it is never silently dropped). Stock is taken for card
  * orders too: an unpaid one is released (stock + coupon use back) on failure, cancel or expiry.
  */
-export async function placeCodOrder({ items, contact, customerId, now, couponCode = null, paymentMethod = "COD", expectedTotalCents }: PlaceOrderInput) {
+export async function placeCodOrder(input: PlaceOrderInput) {
+  const { items, contact, customerId, now, couponCode = null, paymentMethod = "COD", expectedTotalCents, checkoutKey = null } = input;
+  const ownKey = checkoutKey && `${customerId ?? "guest"}:${checkoutKey}`;
   for (let attempt = 0; ; attempt++) {
     try {
       return await db.$transaction(async (tx) => {
+        // First, before prices and stock: the first order may have changed them.
+        if (ownKey) {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`checkout:${ownKey}`}, 0))`;
+          const placed = await tx.order.findUnique({ where: { checkoutKey: ownKey }, select: { ...PLACED_ORDER, ...PLACED_DETAILS } });
+          if (placed) return { ...placed, repeated: true, changed: asksForSomethingElse(placed, input) };
+        }
+
         const variants = await loadCartVariants(tx, items.map((i) => i.variantId), now);
         let plan = buildOrderPlan(items, variants, contact.district);
         if (plan.problems.length > 0) throw new CheckoutError(plan.problems);
@@ -180,9 +227,10 @@ export async function placeCodOrder({ items, contact, customerId, now, couponCod
         });
         const rateOf = (vendorId: string) => shops.find((s) => s.id === vendorId)?.commissionBps ?? settings.commissionBps;
 
-        return tx.order.create({
+        const created = await tx.order.create({
           data: {
             orderNumber: formatOrderNumber(now, randomBytes(6)),
+            checkoutKey: ownKey,
             customerId,
             guestEmail: customerId ? null : (contact.email ?? null),
             guestPhone: customerId ? null : contact.phone,
@@ -224,16 +272,9 @@ export async function placeCodOrder({ items, contact, customerId, now, couponCod
               })),
             },
           },
-          select: {
-            id: true,
-            orderNumber: true,
-            totalCents: true,
-            shippingName: true,
-            shippingPhone: true,
-            shippingLine1: true,
-            shippingCity: true,
-          },
+          select: PLACED_ORDER,
         });
+        return { ...created, repeated: false, changed: false };
       });
     } catch (error) {
       // Order number collision (very unlikely): retry with a fresh one.

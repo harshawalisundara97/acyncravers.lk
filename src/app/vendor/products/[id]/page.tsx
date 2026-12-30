@@ -40,6 +40,8 @@ async function EditProduct({ params }: { params: PageProps<"/vendor/products/[id
 
   return (
     <ProductForm
+      // The browser first shows its earlier copy of this page: start again when the saved product or stock differs.
+      key={[product.updatedAt.getTime(), ...product.variants.map((v) => `${v.id}:${v.stock}`)].join("|")}
       categories={categories}
       defaults={{
         id: product.id,

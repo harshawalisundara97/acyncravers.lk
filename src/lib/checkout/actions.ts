@@ -71,6 +71,8 @@ export type CheckoutState =
       orderNumber: string;
       /** Card orders: signed fields the browser posts to PayHere (the order is unpaid until notified). */
       payhere?: PayhereForm;
+      /** The order was already placed with other details; what was sent now is not saved. */
+      changed?: boolean;
       requote?: undefined;
       error?: undefined;
       problems?: undefined;
@@ -87,6 +89,8 @@ function parseItems(raw: FormDataEntryValue | null): unknown {
     return null;
   }
 }
+
+const CHECKOUT_KEY = /^[0-9a-f]{32}$/;
 
 const NO_CARD = "Card payments are not available right now. Choose cash on delivery.";
 
@@ -126,6 +130,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     return { error: "Too many orders from this connection. Try again later, or sign in to order now.", values };
   }
 
+  const checkoutKey = formData.get("checkoutKey");
   const now = new Date();
   let order;
   try {
@@ -137,6 +142,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
       couponCode: coupon.code,
       paymentMethod: card ? "PAYHERE" : "COD",
       expectedTotalCents: Number.isInteger(quoted) ? quoted : undefined,
+      checkoutKey: typeof checkoutKey === "string" && CHECKOUT_KEY.test(checkoutKey) ? checkoutKey : null,
     });
     await tries.settle();
   } catch (error) {
@@ -153,19 +159,28 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     }
     throw error;
   }
+  // A repeat of an order already placed: same answer, but nothing is counted or announced again.
+  if (order.repeated) await guest.giveBack();
+  // The first request decides how the order is paid.
+  const payByCard = order.paymentMethod === "PAYHERE";
   // Committed: notify customer + vendors after the response (failures are logged, never surface).
   // A card order is announced only once PayHere confirms the payment (notify route).
-  if (!card) after(() => notifyOrderPlaced(order.id));
+  if (!payByCard && !order.repeated) after(() => notifyOrderPlaced(order.id));
   // Give back stock held by card checkouts abandoned on PayHere (also done by the daily cron).
   after(() => expireUnpaidOrders(now).catch((e) => console.error("[payhere] expiring unpaid orders failed", e)));
 
-  // Lets this browser open the confirmation page (guests have no session).
-  const jar = await cookies();
-  jar.set(RECENT_ORDERS_COOKIE, rememberOrder(jar.get(RECENT_ORDERS_COOKIE)?.value, order.id), RECENT_ORDERS_COOKIE_OPTIONS);
-  if (!card) return { orderNumber: order.orderNumber };
+  // Lets a guest's browser open the confirmation page. Not for signed-in customers: their account shows
+  // the order, and this browser may be shared.
+  if (!user) {
+    const jar = await cookies();
+    jar.set(RECENT_ORDERS_COOKIE, rememberOrder(jar.get(RECENT_ORDERS_COOKIE)?.value, order.id), RECENT_ORDERS_COOKIE_OPTIONS);
+  }
+  // Show the first order before anything is paid: its details aren't the ones just sent.
+  if (order.changed) return { orderNumber: order.orderNumber, changed: true };
+  if (!payByCard || !config || !email || (order.repeated && !canResumePayment(order, now))) return { orderNumber: order.orderNumber };
   return {
     orderNumber: order.orderNumber,
-    payhere: orderCheckoutForm({ config: config!, order, email: email!, siteUrl: siteUrl(), notifyUrl: notifyUrl(), now }),
+    payhere: orderCheckoutForm({ config, order, email, siteUrl: siteUrl(), notifyUrl: notifyUrl(), now }),
   };
 }
 

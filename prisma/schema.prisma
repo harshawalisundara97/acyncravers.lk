@@ -382,6 +382,8 @@ model Order {
   paymentMethod    OrderPaymentMethod
   paymentStatus    PaymentStatus      @default(PENDING)
   payhereRef       String?            @unique
+  // Who + which cart ("guest:<key>" or "<userId>:<key>"): a repeated checkout request finds its first order.
+  checkoutKey      String?            @unique
   subtotalCents    Int
   shippingCents    Int                @default(0)
   // Coupon (T-18): code snapshot + discount on item subtotals; totalCents = subtotal + shipping - discount.

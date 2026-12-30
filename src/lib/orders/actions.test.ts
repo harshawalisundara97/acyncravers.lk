@@ -185,7 +185,7 @@ describe("trackOrder", () => {
     expect(giveBack).toHaveBeenCalledTimes(1);
     expect(db.order.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { orderNumber: "ACR-261126-7K3QXM" } }));
     expect(jar.set).toHaveBeenCalledWith(
-      "acr_my_orders",
+      "acr_guest_orders",
       `${order.id}.cmold000000000000001`,
       expect.objectContaining({ httpOnly: true, path: "/" }),
     );

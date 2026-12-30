@@ -1,13 +1,14 @@
 /**
- * Orders placed (or looked up by number + phone) from this browser, kept in an httpOnly cookie so
- * guests can open their order page. Holds order ids (unguessable cuids), newest first.
+ * Orders placed as a guest (or looked up by number + phone) from this browser, kept in an httpOnly cookie so
+ * guests can open their order page. Cleared on sign-out. Holds order ids (unguessable cuids), newest first.
  */
-export const RECENT_ORDERS_COOKIE = "acr_my_orders";
+export const RECENT_ORDERS_COOKIE = "acr_guest_orders";
 const MAX_RECENT = 10;
 
 /**
  * Site-wide, because checkout adds to the list too: scoped to /orders (as `acr_recent_orders` was) it never saw
- * the earlier orders and replaced them. The new name keeps an old, narrower cookie from hiding this one. 30 days.
+ * the earlier orders and replaced them. Renamed from `acr_my_orders`, which could also hold signed-in customers'
+ * orders, so lists saved back then are ignored. 30 days.
  */
 export const RECENT_ORDERS_COOKIE_OPTIONS = {
   httpOnly: true,

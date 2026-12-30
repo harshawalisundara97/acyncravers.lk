@@ -14,7 +14,7 @@ vi.mock("@/lib/subscriptions/server", () => ({ getProductAllowance: vi.fn() }));
 const tx = {
   $queryRaw: vi.fn(),
   product: { update: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
-  productVariant: { deleteMany: vi.fn(), update: vi.fn(), create: vi.fn() },
+  productVariant: { deleteMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
   productImage: { deleteMany: vi.fn(), update: vi.fn(), createMany: vi.fn() },
 };
 vi.mock("@/lib/db", () => ({
@@ -65,6 +65,7 @@ async function redirectsTo(promise: Promise<unknown>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  tx.productVariant.updateMany.mockResolvedValue({ count: 1 });
   vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
   vi.stubEnv("CLOUDINARY_API_KEY", "123");
   vi.stubEnv("CLOUDINARY_API_SECRET", SECRET);
@@ -161,7 +162,7 @@ describe("updateProduct", () => {
     vi.mocked(db.product.findFirst).mockResolvedValue(owned as never);
     const fd = productForm({
       variants: [
-        { id: "vb", size: "L", stock: "2" },
+        { id: "vb", size: "L", stock: "2", stockWas: "5" },
         { size: "XL", stock: "1" },
       ],
       images: [{ id: "i2" }, upload()],
@@ -170,13 +171,41 @@ describe("updateProduct", () => {
     expect(await redirectsTo(actions.updateProduct(undefined, fd))).toBe("/vendor/products");
     expect(tx.product.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "p1" }, data: expect.objectContaining({ status: "ACTIVE", priceCents: 250000 }) }));
     expect(tx.productVariant.deleteMany).toHaveBeenCalledWith({ where: { productId: "p1", id: { notIn: ["vb"] } } });
-    expect(tx.productVariant.update).toHaveBeenCalledWith({ where: { id: "vb" }, data: expect.objectContaining({ size: "L", stock: 2 }) });
+    expect(tx.productVariant.update).toHaveBeenCalledWith({ where: { id: "vb" }, data: { size: "L", colour: null, sku: null, priceCents: null } });
+    expect(tx.productVariant.updateMany).toHaveBeenCalledWith({ where: { id: "vb", stock: 5 }, data: { stock: 2 } });
     expect(tx.productVariant.create).toHaveBeenCalledWith({ data: expect.objectContaining({ size: "XL", productId: "p1" }) });
     expect(tx.productImage.deleteMany).toHaveBeenCalledWith({ where: { productId: "p1", id: { notIn: ["i2"] } } });
     expect(tx.productImage.update).toHaveBeenCalledWith({ where: { id: "i2" }, data: { sortOrder: 0 } });
     expect(tx.productImage.createMany).toHaveBeenCalledWith({
       data: [{ url: expect.stringContaining("/v3/acyncravers/products/u1/pic.jpg"), sortOrder: 1, productId: "p1" }],
     });
+  });
+
+  it("leaves stock alone unless the vendor changed it", async () => {
+    vi.mocked(db.product.findFirst).mockResolvedValue(owned as never);
+    const fd = productForm({ variants: [{ id: "vb", size: "L", stock: "5", stockWas: "5" }], images: [] });
+    fd.set("id", "p1");
+    expect(await redirectsTo(actions.updateProduct(undefined, fd))).toBe("/vendor/products");
+    expect(tx.productVariant.updateMany).not.toHaveBeenCalled();
+    expect(vi.mocked(tx.productVariant.update).mock.calls[0][0].data).not.toHaveProperty("stock");
+  });
+
+  it("refuses a stock change when some sold meanwhile, and returns the current number", async () => {
+    vi.mocked(db.product.findFirst).mockResolvedValue(owned as never);
+    tx.productVariant.updateMany.mockResolvedValueOnce({ count: 0 });
+    tx.productVariant.findUnique.mockResolvedValueOnce({ stock: 3 });
+    const fd = productForm({ variants: [{ id: "vb", size: "L", stock: "8", stockWas: "5" }], images: [] });
+    fd.set("id", "p1");
+    const state = await actions.updateProduct(undefined, fd);
+    expect(state).toMatchObject({ error: expect.stringMatching(/stock.*changed.*L/i), currentStock: { vb: 3 } });
+  });
+
+  it("refuses an existing variant sent without the stock it was opened with", async () => {
+    vi.mocked(db.product.findFirst).mockResolvedValue(owned as never);
+    const fd = productForm({ variants: [{ id: "vb", size: "L", stock: "8" }], images: [] });
+    fd.set("id", "p1");
+    expect((await actions.updateProduct(undefined, fd))?.error).toMatch(/Reload/);
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it("rejects variant ids from another product", async () => {
