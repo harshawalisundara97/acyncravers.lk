@@ -1,6 +1,6 @@
 # Marketplace feature roadmap
 
-Date: 2026-12-22. **P0 list approved by the owner on 2026-12-22; T-25 and T-26 are built on the branch. The rest is not started.** Reasons are in [MARKETPLACE_BENCHMARK_REPORT.md](MARKETPLACE_BENCHMARK_REPORT.md), acceptance criteria in [MARKETPLACE_FEATURE_BACKLOG.md](MARKETPLACE_FEATURE_BACKLOG.md).
+Date: 2026-12-22. **P0 list approved by the owner on 2026-12-22; T-25, T-26, T-27, T-29, MP-01, MP-02 and MP-03 are built on the branch. The MP-01 policy text is still a draft. The rest is not started.** Reasons are in [MARKETPLACE_BENCHMARK_REPORT.md](MARKETPLACE_BENCHMARK_REPORT.md), acceptance criteria in [MARKETPLACE_FEATURE_BACKLOG.md](MARKETPLACE_FEATURE_BACKLOG.md).
 
 - `MP-` items are new. `T-` items already exist: T-24 to T-36 in `docs/QA_FIX_PLAN.md` on branch `docs/qa-fix-plan`, T-37 and T-38 in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 - Sizes: S about one sitting, M one or two, L must be split first, XL a project.

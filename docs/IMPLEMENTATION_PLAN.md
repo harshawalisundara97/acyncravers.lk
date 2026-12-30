@@ -46,6 +46,9 @@
 | T-34 | UX polish: cart summary, dates, vendor copy, sign-in redirect | — | S | ☐ |
 | T-35 | Accessibility: skip link + heading order | — | S | ☐ |
 | T-36 | Docs refresh (CLAUDE.md, PROGRESS.md, LAUNCH_CHECKLIST.md) | owner O-1, O-2 | S | ☐ |
+| MP-03 | Suspend a shop, hide a rental | — | M | ☑ on `main` |
+| MP-02 | Shop contact buttons and Help page | — | S | ☑ on `main`; needs `HELP_WHATSAPP` / `HELP_EMAIL` |
+| MP-01 | Policy pages and recorded consent | — | M | ☑ code on `main`; text is a draft ([POLICY_REVIEW.md](POLICY_REVIEW.md)) |
 
 Order: Phase 1 = T-01 → T-15 (T-04 can run any time after T-01; T-07 needs a PayHere sandbox account). Phase 2 = T-16–T-19 (independent of each other). Phase 3 = T-20 → T-21; T-22 independent. QA fixes = T-23–T-36 from [QA_FIX_PLAN.md](QA_FIX_PLAN.md) (owner tasks O-1–O-5 and decisions D1–D6 live there); suggested order T-23 → T-36 → T-29 → T-24 → T-25 → T-26 → T-27 → T-28, then P2 (T-30–T-33), then P3 (T-34, T-35).
 Status: ☐ todo · ◐ in progress / partial · ⛔ blocked · ☑ completed (verified) · ✖ dropped — add "uncommitted" or the commit hash in Notes
@@ -221,6 +224,37 @@ Size: S ≈ one sitting · M ≈ one or two · L = split before starting
 - **Known limits:** someone can lock an email out of password sign-in for up to 15 minutes by typing wrong passwords; signed-in customers have no open-order cap.
 - **Status:** ☑ 2026-12-22. 621 unit and 41 database tests, E2E, lint, typecheck and build pass; checked in a production build at 390 px, including direct calls to the sign-in address. Needs migration `20261222200000_rate_limits` before the code goes live. Not merged or deployed.
 
+> T-27 and T-29 were built twice. After the merge on 2026-12-30, `main` keeps its own reset pages and phone menu, plus ending older sessions and the "password changed" email from this version; details that differ below describe the unused version.
+
+### T-27 — Password reset
+- **Behaviour:** `/forgot-password` gives the same answer for every email. The link works once for 30 minutes, a new link replaces the old one, and only its hash is stored. Saving a new password signs the account out everywhere (`User.sessionVersion`, checked in `getCurrentUser`), lifts its sign-in limit and emails the owner. Google-only accounts can set a password this way too.
+- **Limits:** 5 requests per email and 30 per address per hour.
+- **Safety:** on Vercel, reset links are never sent or logged unless `NOTIFICATIONS_MODE=live`, because test mode prints emails to the log.
+- **Status:** ☑ 2026-12-22. 627 unit and 46 database tests, E2E, lint, typecheck and build pass; full flow checked in a production build at 360 px. **Not verified:** a real email (needs `RESEND_API_KEY`, `EMAIL_FROM`, `NOTIFICATIONS_MODE=live`; links use `NEXT_PUBLIC_SITE_URL`). Needs migration `20261222220000_session_version` before the code goes live: without it nobody can sign in. Not merged or deployed.
+
+### T-29 — Phone and tablet header
+- **Behaviour:** below 1024 px the account links (My shop or Admin, Wishlist, Orders, Bookings, Sign out) are in the menu, with the main links too below 768 px. The menu closes after a choice, on Escape and on a tap outside.
+- **Status:** ☑ 2026-12-22. 632 unit tests, E2E, lint, typecheck and build pass. No sideways scroll, cut-off or overlapping header items as guest, customer, vendor or admin at 320, 360, 390, 768, 1023, 1024 and 1280 px on 12 to 15 pages each (Chromium). No migration. Not merged or deployed.
+
+### MP-03 — Suspend a shop and hide rentals
+- **Suspend/restore:** `/admin/vendors/[id]`, with a reason, audited, and the shop is told (`suspendVendor`, `restoreVendor`). `Vendor.status = SUSPENDED` takes the shop, products and rentals off the storefront and out of checkout through `visibleVendorWhere`.
+- **Still allowed while suspended:** open orders, confirmed bookings, returns, money, declining booking requests, and turning card auto-renew off. **Blocked:** new orders and bookings, quoting or accepting an unconfirmed booking, editing listings, paying for a plan.
+- **Plan time:** keeps running during a suspension, and card auto-renew keeps charging until the shop turns it off.
+- **Hide a rental:** `/admin/rentals`, like products. The shop sees the reason on its Rentals page; no message is sent.
+- **Status:** ☑ 2026-12-22. 648 unit and 50 database tests, E2E, lint, typecheck and build pass; full flow checked in a production build at 360 px. Needs migration `20261222230000_suspend_shop_hide_rental` before the code goes live. Not merged or deployed.
+
+### MP-02 — Shop contact and help
+- **Shop number:** `/vendor/contact` sets `Vendor.contactPhone`, a public business mobile number. It starts empty, is optional, and is never filled from the private `User.phone`. The dashboard reminds shops that have none.
+- **Buttons:** WhatsApp (wa.me link, message already written) and call, on the order page (order number), booking page (booking number) and shop page. Never for demo shops (`publicContactPhone`). They stay on open orders while a shop is suspended.
+- **Platform help:** `/help`, linked from every footer, shows `HELP_WHATSAPP` and `HELP_EMAIL`. Until one is set it says details are coming. Redeploy after changing them.
+- **Status:** ☑ 2026-12-22. 653 unit and 50 database tests, E2E, lint, typecheck and build pass; flow checked in a production build at 360 px. No WhatsApp message was really sent. Needs migration `20261222235000_vendor_contact_phone` before the code goes live. Not merged or deployed.
+
+### MP-01 — Policy pages and recorded consent
+- **Pages:** terms, privacy, returns, delivery, prohibited items and seller terms under `/policies/`, linked from every footer. Checkout, booking and sign-up link the ones that matter there. The returns page reads the return window from the settings on each visit.
+- **Consent:** `SellerTermsAcceptance` stores shop, version and time; rows are only added. An application is refused without the current version. Existing shops see a banner and accept at `/vendor/terms`; a new `SELLER_TERMS_VERSION` asks everyone again. Not accepting doesn't block selling. Admins see it on the shop's page.
+- **Draft:** while the version starts with `draft`, every policy page says it isn't final. Steps to finish: [POLICY_REVIEW.md](POLICY_REVIEW.md).
+- **Status:** ☑ code 2026-12-22. 657 unit and 52 database tests, E2E, lint, typecheck and build pass; flow checked in a production build at 360 px. The owner's decisions are in the text (`draft-2`). ☐ Still needs the registered business details and a lawyer. Needs migration `20261222240000_seller_terms_acceptance` before the code goes live. Not merged or deployed.
+
 ### T-38 — PayHere marketplace payments
 - **Scope:** pick and build the model PayHere confirms. Findings, options and the questions to send: [PAYHERE_MARKETPLACE_QUESTIONS.md](PAYHERE_MARKETPLACE_QUESTIONS.md).
 - **Status:** ⛔ waiting for PayHere's written answers.
@@ -249,11 +283,7 @@ Size: S ≈ one sitting · M ≈ one or two · L = split before starting
 
 T-25 and T-26 are built: see their entry above.
 
-### T-27 — Password reset
-- **Scope:** in — forgot/reset pages + actions using hashed `VerificationToken` (30 min, single use) and `sendEmail` (P1, DEF-006). out — admin-initiated reset, session revocation.
-- **Completion criteria:** AUTH-006 passes in test mode (link in log, new password works, reused/expired link refused, neutral answer for unknown email); rate-limited via T-25.
-- **Verification:** `npm test`, lint, typecheck, build; browser run in test mode.
-- **Status:** ☑ on `main`, see PROGRESS.md.
+T-27 is built: see its entry above.
 
 ### T-28 — Email verification
 - **Scope:** in — verify link on sign-up, verify/resend actions, `emailVerified` gate per decision D3 (P1, DEF-006). out — backfill of existing users without owner approval.
@@ -261,11 +291,7 @@ T-25 and T-26 are built: see their entry above.
 - **Verification:** `npm test`, lint, typecheck, build, `npm run test:e2e`.
 - **Status:** ☐ — depends on T-27 and owner decision D3.
 
-### T-29 — Mobile header
-- **Scope:** in — account links into the mobile menu below `sm`, no overflow between `md` and `lg` (`site-header.tsx`, `user-nav.tsx`) (P1, DEF-023). out — new account menu design.
-- **Completion criteria:** RESP-002 at 360 px and RESP-003 at 768 px pass on the audit's 10 pages for every role and signed out; RESP-001/004 still pass; header test extended.
-- **Verification:** `npm test`, lint, typecheck, build, `npm run test:e2e`; browser at 360/390/768/1280.
-- **Status:** ☑ on `main`, see PROGRESS.md.
+T-29 is built: see its entry above.
 
 ### T-30 — Home CLS + self-hosted hero
 - **Scope:** in — reserve the hero box, self-host the 4 hero images (P2, DEF-010, DEF-014). out — redesigning the hero.

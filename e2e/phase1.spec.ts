@@ -76,6 +76,7 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await vendor.getByLabel("Branch").fill("Colombo");
     await vendor.getByLabel("Account holder name").fill(VENDOR.name);
     await vendor.getByLabel("Account number").fill("1234567890");
+    await vendor.getByLabel(/accept the Seller terms/).check();
     await vendor.getByRole("button", { name: "Submit application" }).click();
     await expect(vendor.getByRole("heading", { name: "Application under review" })).toBeVisible();
   });

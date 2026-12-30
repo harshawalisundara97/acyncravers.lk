@@ -34,7 +34,7 @@ async function ProductList() {
   const user = await requireRole(["VENDOR"], "/vendor/products");
   const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, status: true } });
   if (!vendor || vendor.status !== "APPROVED") {
-    return <p className="mt-8 text-muted-foreground">Your vendor account is not approved, so you can&apos;t manage products.</p>;
+    return <p className="mt-8 text-muted-foreground">Your shop is not active, so you can&apos;t manage products.</p>;
   }
 
   const now = new Date();

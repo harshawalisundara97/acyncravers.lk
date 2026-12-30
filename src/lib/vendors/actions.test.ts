@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SELLER_TERMS_VERSION } from "@/lib/policies/rules";
 import { signParams } from "@/lib/uploads/cloudinary";
 
 vi.mock("server-only", () => ({}));
@@ -11,16 +12,17 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/auth", () => ({ unstable_update: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requireUser: vi.fn(), requireRole: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn((task: () => unknown) => task()) }));
-vi.mock("@/lib/notifications/notify", () => ({ notifyVendorReviewed: vi.fn() }));
+vi.mock("@/lib/notifications/notify", () => ({ notifyVendorReviewed: vi.fn(), notifyVendorSuspension: vi.fn() }));
 
 const tx = {
   user: { update: vi.fn(), updateMany: vi.fn() },
   vendor: { create: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn() },
   adminAuditLog: { create: vi.fn() },
+  sellerTermsAcceptance: { createMany: vi.fn() },
 };
 vi.mock("@/lib/db", () => ({
   db: {
-    vendor: { findUnique: vi.fn() },
+    vendor: { findUnique: vi.fn(), updateMany: vi.fn() },
     user: { findUnique: vi.fn() },
     $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   },
@@ -28,8 +30,8 @@ vi.mock("@/lib/db", () => ({
 
 const { requireRole, requireUser } = await import("@/lib/auth/guards");
 const { db } = await import("@/lib/db");
-const { notifyVendorReviewed } = await import("@/lib/notifications/notify");
-const { approveVendorApplication, rejectVendorApplication, submitVendorApplication } = await import("./actions");
+const { notifyVendorReviewed, notifyVendorSuspension } = await import("@/lib/notifications/notify");
+const { approveVendorApplication, rejectVendorApplication, restoreVendor, saveContactPhone, submitVendorApplication, suspendVendor } = await import("./actions");
 
 const SECRET = "abcd";
 const customer = { id: "u1", name: "A", email: "a@x.lk", role: "CUSTOMER" as const };
@@ -41,6 +43,7 @@ function signedDoc(publicId = "acyncravers/vendor-applications/u1/nic") {
 function applicationForm(docs = [signedDoc()]) {
   const fd = new FormData();
   const fields: Record<string, string> = {
+    sellerTerms: SELLER_TERMS_VERSION,
     shopName: "Glow Gear",
     description: "",
     phone: "0771234567",
@@ -81,7 +84,17 @@ describe("submitVendorApplication", () => {
       status: "PENDING",
       brNumber: null,
       documentUrls: ["acyncravers/vendor-applications/u1/nic.jpg"],
+      termsAccepted: { create: { version: SELLER_TERMS_VERSION } },
     });
+  });
+
+  it("needs the current seller terms to be accepted", async () => {
+    for (const change of [(fd: FormData) => fd.delete("sellerTerms"), (fd: FormData) => fd.set("sellerTerms", "old")]) {
+      const fd = applicationForm();
+      change(fd);
+      expect((await submitVendorApplication(undefined, fd))?.error).toMatch(/seller terms/);
+    }
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it("blocks a duplicate while an application is pending", async () => {
@@ -100,11 +113,13 @@ describe("submitVendorApplication", () => {
   it("re-submits a REJECTED application back to PENDING and clears the reason", async () => {
     vendorFindUnique.mockResolvedValueOnce({ status: "REJECTED" } as never);
     tx.vendor.updateMany.mockResolvedValueOnce({ count: 1 });
+    tx.vendor.findUniqueOrThrow.mockResolvedValueOnce({ id: "v1" });
     expect(await submitVendorApplication(undefined, applicationForm())).toEqual({ ok: true });
     expect(tx.vendor.updateMany).toHaveBeenCalledWith({
       where: { userId: "u1", status: "REJECTED" },
       data: expect.objectContaining({ status: "PENDING", rejectionReason: null }),
     });
+    expect(tx.sellerTermsAcceptance.createMany).toHaveBeenCalledWith({ data: { vendorId: "v1", version: SELLER_TERMS_VERSION }, skipDuplicates: true });
     expect(tx.vendor.create).not.toHaveBeenCalled();
   });
 
@@ -202,5 +217,66 @@ describe("rejectVendorApplication", () => {
     const result = await rejectVendorApplication(undefined, idForm({ reason: "NIC photo is blurry" }));
     expect(result?.error).toMatch(/Only pending/);
     expect(notifyVendorReviewed).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  ["suspendVendor", suspendVendor, "APPROVED", { status: "SUSPENDED", suspendedAt: expect.any(Date), suspensionReason: "Selling fakes" }, "vendor.suspend"],
+  ["restoreVendor", restoreVendor, "SUSPENDED", { status: "APPROVED", suspendedAt: null, suspensionReason: null }, "vendor.restore"],
+] as const)("%s", (_name, action, from, data, audit) => {
+  const input = (reason = "Selling fakes") => {
+    const fd = new FormData();
+    fd.set("vendorId", "v1");
+    fd.set("reason", reason);
+    return fd;
+  };
+
+  it("is admin-only", async () => {
+    vi.mocked(requireRole).mockRejectedValueOnce(new Error("REDIRECT:/forbidden"));
+    await expect(action(undefined, input())).rejects.toThrow("REDIRECT:/forbidden");
+    expect(requireRole).toHaveBeenCalledWith(["ADMIN"]);
+    expect(tx.vendor.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("changes the status, audits the reason and tells the shop", async () => {
+    tx.vendor.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(await action(undefined, input())).toEqual({ ok: true });
+    expect(tx.vendor.updateMany).toHaveBeenCalledWith({ where: { id: "v1", status: from }, data });
+    expect(tx.adminAuditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: audit, targetId: "v1", note: "Selling fakes" }) });
+    expect(notifyVendorSuspension).toHaveBeenCalledWith("v1");
+  });
+
+  it("needs a reason and the right current status", async () => {
+    expect((await action(undefined, input("no")))?.error).toMatch(/reason/i);
+    tx.vendor.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect((await action(undefined, input()))?.error).toMatch(/suspended/);
+    expect(tx.adminAuditLog.create).not.toHaveBeenCalled();
+    expect(notifyVendorSuspension).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveContactPhone", () => {
+  const input = (contactPhone: string) => {
+    const fd = new FormData();
+    fd.set("contactPhone", contactPhone);
+    return fd;
+  };
+
+  it("saves, normalises and clears only the signed-in vendor's own number", async () => {
+    vi.mocked(requireRole).mockResolvedValue({ id: "v-user", name: null, email: null, role: "VENDOR" });
+    vi.mocked(db.vendor.updateMany).mockResolvedValue({ count: 1 });
+    expect(await saveContactPhone(undefined, input("077 123 4567"))).toEqual({ ok: true });
+    expect(requireRole).toHaveBeenCalledWith(["VENDOR"], "/vendor/contact");
+    expect(db.vendor.updateMany).toHaveBeenLastCalledWith({ where: { userId: "v-user" }, data: { contactPhone: "+94771234567" } });
+    expect(await saveContactPhone(undefined, input("  "))).toEqual({ ok: true });
+    expect(db.vendor.updateMany).toHaveBeenLastCalledWith({ where: { userId: "v-user" }, data: { contactPhone: null } });
+  });
+
+  it("refuses a bad number and anyone who isn't a vendor", async () => {
+    vi.mocked(db.vendor.updateMany).mockClear();
+    expect((await saveContactPhone(undefined, input("12345")))?.error).toMatch(/mobile number/);
+    vi.mocked(requireRole).mockRejectedValueOnce(new Error("REDIRECT:/forbidden"));
+    await expect(saveContactPhone(undefined, input("0771234567"))).rejects.toThrow("REDIRECT:/forbidden");
+    expect(db.vendor.updateMany).not.toHaveBeenCalled();
   });
 });

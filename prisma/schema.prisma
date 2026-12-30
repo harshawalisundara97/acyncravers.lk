@@ -88,16 +88,18 @@ enum CodCollector {
 // ---------- Users ----------
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  phone         String?   @unique
-  image         String?
-  passwordHash  String?
-  role          Role      @default(CUSTOMER)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  name           String?
+  email          String?   @unique
+  emailVerified  DateTime?
+  phone          String?   @unique
+  image          String?
+  passwordHash   String?
+  /// Raised by a password reset: sessions signed in with an older number stop working (T-27).
+  sessionVersion Int       @default(0)
+  role           Role      @default(CUSTOMER)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   accounts                     Account[]
   sessions                     Session[]
@@ -192,6 +194,9 @@ model Vendor {
   status                VendorStatus @default(PENDING)
   rejectionReason       String?
   approvedAt            DateTime?
+  // Set while an admin has the shop suspended (MP-03): off the storefront, no new orders or bookings; the shop sees the reason.
+  suspendedAt           DateTime?
+  suspensionReason      String?
   // Showcase shop run by the platform, not a real seller: public without a subscription, its products
   // can be browsed but never bought (checkout uses `purchasableProductWhere`). Set only by scripts/create-demo-shops.ts.
   isDemo                Boolean      @default(false)
@@ -199,6 +204,8 @@ model Vendor {
   // `VendorDeliveryRate` overrides it per district; orders over `freeDeliveryOverCents` ship free.
   deliveryFeeCents      Int?
   freeDeliveryOverCents Int?
+  // Business number the shop chose to show customers (MP-02); null = none. Never filled from `User.phone`, which is private.
+  contactPhone          String?
   // Commission for this shop in basis points (100 = 1%); null = the platform rate.
   commissionBps         Int?
   createdAt             DateTime     @default(now())
@@ -214,8 +221,21 @@ model Vendor {
   rentalBookings RentalBooking[]
   deliveryRates  VendorDeliveryRate[]
   ledgerEntries  VendorLedgerEntry[]
+  termsAccepted  SellerTermsAcceptance[]
 
   @@index([status])
+}
+
+/// A shop accepted one version of the seller terms (MP-01). Rows are only added, never changed.
+model SellerTermsAcceptance {
+  id         String   @id @default(cuid())
+  vendorId   String
+  version    String
+  acceptedAt DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, version])
 }
 
 /// A shop's delivery fee for one district, instead of its flat fee (T-37).
@@ -703,6 +723,9 @@ model RentalItem {
   depositCents    Int           @default(0)
   quantity        Int           @default(1)
   status          ProductStatus @default(DRAFT)
+  // Admin moderation: a hidden rental is off the storefront whatever its status (MP-03).
+  hiddenAt        DateTime?
+  hiddenReason    String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 

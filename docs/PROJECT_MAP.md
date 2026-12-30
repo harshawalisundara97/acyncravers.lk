@@ -10,12 +10,13 @@
 | `src/components/layout/` | Site shell: header, footer, nav links |
 | `src/components/ui/` | shadcn/ui components (added with `npx shadcn@latest add <name>`) |
 | `src/lib/` | Shared helpers (`utils.ts` re-exports `cn`; `db.ts` Prisma client singleton) |
-| `src/lib/auth/` | Auth helpers: `roles.ts` (protected prefixes, access check, safe callback URL), `guards.ts` (`requireRole`, server-only), `actions.ts` (sign in/up/out server actions), `schemas.ts` (Zod), `password.ts` (bcrypt), `credentials.ts` (password check + sign-in limit) |
+| `src/lib/auth/` | Auth helpers: `roles.ts` (protected prefixes, access check, safe callback URL), `guards.ts` (`requireRole`, server-only), `actions.ts` (sign in/up/out server actions), `schemas.ts` (Zod), `password.ts` (bcrypt), `credentials.ts` (password check + sign-in limit), `password-reset.ts` (server-only: reset links, T-27) |
 | `src/lib/rate-limit/` | Attempt limits (T-25): `rules.ts` (pure: limits, visitor address, hashed key), `server.ts` (`takeAttempt`, `clearAttempts`, daily purge) |
 | `src/components/auth/` | Sign-in / sign-up form (client) |
 | `src/lib/uploads/` | Image uploads: `limits.ts` (types/size/folders, Zod), `cloudinary.ts` (server-only signer, `verifyUploadSignature`, `isOwnUpload`), `actions.ts` (`signImageUpload` server action) |
 | `src/components/uploads/` | `ImageUpload` client component (direct signed upload to Cloudinary) |
 | `src/lib/vendors/` | Vendor applications: `schemas.ts` (Zod), `application.ts` (pure gate/transition rules, slug, doc refs), `documents.ts` (server-only doc verification + signed links), `actions.ts` (submit / approve / reject / open dashboard server actions) |
+| `src/lib/policies/`, `src/app/policies/`, `src/components/policies/` | Policy pages (MP-01): `rules.ts` holds the page list and `SELLER_TERMS_VERSION`; the seller terms text is `seller-terms.tsx`; acceptance is saved by `acceptSellerTerms` / `submitVendorApplication` in `src/lib/vendors/actions.ts` |
 | `src/lib/subscriptions/` | Plans + subscriptions: `rules.ts` (pure: grace period, expiry transitions, paid period, `visibleVendorWhere`/`visibleProductWhere`, product allowance, slip gate, `formatLkr`), `schemas.ts` (Zod), `server.ts` (server-only: live subscription, `getProductAllowance`, `runSubscriptionExpiry`, slip verify/links), `actions.ts` (plan CRUD, bank slip submit, verify/reject), `cron.ts` (bearer check) |
 | `src/lib/payhere/` | PayHere (T-07, reused by T-11 orders): `hash.ts` (pure: checkout hash, `verifyNotify` md5sig check, amount format/parse), `config.ts` (server-only env: merchant, sandbox/live, notify URL), `api.ts` (server-only Subscription Manager: cancel) |
 | `src/lib/subscriptions/payhere.ts`, `payhere-notify.ts` | PayHere subscriptions: pure order id, gate, notify classification; server-only `applyPayhereNotify` (row lock, idempotent by `payment_id`) |

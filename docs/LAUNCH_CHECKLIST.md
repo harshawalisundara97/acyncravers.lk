@@ -8,6 +8,7 @@
 - [ ] Accounts: Neon, Vercel, Cloudinary, PayHere (merchant, live after sandbox sign-off), Notify.lk (approved sender ID), Resend (verified sending domain), Google OAuth (optional).
 - [ ] Finish the pending manual checks in PROGRESS.md with real keys (Cloudinary T-04/05/06/08/20/22, PayHere T-07/T-11, live notifications T-13).
 - [ ] `npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build` all pass on the commit to deploy.
+- [ ] Policy text final and checked by a lawyer; `SELLER_TERMS_VERSION` is no longer a draft ([POLICY_REVIEW.md](POLICY_REVIEW.md)).
 - [ ] Owner approves the first commit + push to `origin/main`.
 
 ## 1. Database — Neon
@@ -36,6 +37,7 @@
 | `NOTIFICATIONS_MODE` | `test` until the owner approves, then `live` |
 | `NOTIFY_LK_USER_ID` / `NOTIFY_LK_API_KEY` / `NOTIFY_LK_SENDER_ID` | Notify.lk |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Resend, sender on the verified domain |
+| `HELP_WHATSAPP` / `HELP_EMAIL` | your public help number and/or email, shown on `/help`; redeploy after a change |
 | `PAYHERE_MODE` | `sandbox`. Live card checkout is also locked in code (`LIVE_CARD_PAYMENTS_APPROVED`) until T-38 |
 | `PAYHERE_SANDBOX_CHECKOUT` | leave unset; `true` shows sandbox card checkout on dev/Preview only, never on Production |
 | `PAYHERE_MERCHANT_ID` / `PAYHERE_MERCHANT_SECRET` | merchant secret issued **for the acyncravers.lk domain** |

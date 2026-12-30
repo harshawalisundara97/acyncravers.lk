@@ -82,7 +82,14 @@ async function ApplicationStatus() {
         </Notice>
       );
     case "SUSPENDED":
-      return <Notice tone="warn" title="Your vendor account is suspended. Contact support." />;
+      return (
+        <Notice tone="warn" title="Your shop is suspended">
+          {vendor.suspensionReason && <p>Reason: {vendor.suspensionReason}</p>}
+          <form action={openVendorDashboard}>
+            <Button type="submit">Go to my shop</Button>
+          </form>
+        </Notice>
+      );
     case "REJECTED":
       return (
         <>

@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 
 const { db } = await import("@/lib/db");
 const { verifyPassword } = await import("@/lib/auth/password");
-const { applyPasswordReset, sendPasswordReset } = await import("@/lib/auth/password-reset");
+const { applyPasswordReset, purgeResetTokens, sendPasswordReset } = await import("@/lib/auth/password-reset");
 
 const EMAIL = "reset@example.com";
 const now = new Date("2026-12-25T10:00:00Z");
@@ -34,6 +34,24 @@ describe("password reset", () => {
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(await passwordIs(tries[results.indexOf(true)])).toBe(true);
     expect(await applyPasswordReset(token, "password-5", now)).toBe(false);
+    expect(await db.verificationToken.count()).toBe(0);
+  });
+
+  it("ends the account's other sessions once per reset, and nobody else's", async () => {
+    await db.user.deleteMany({ where: { email: "bystander@example.com" } });
+    await db.user.create({ data: { email: "bystander@example.com" } });
+    const token = await link();
+    await applyPasswordReset(token, "password-1", now);
+    await applyPasswordReset(token, "password-2", now);
+    const version = async (email: string) => (await db.user.findUniqueOrThrow({ where: { email } })).sessionVersion;
+    expect([await version(EMAIL), await version("bystander@example.com")]).toEqual([1, 0]);
+  });
+
+  it("purges only links that have expired", async () => {
+    await link();
+    await purgeResetTokens(minutes(29));
+    expect(await db.verificationToken.count()).toBe(1);
+    await purgeResetTokens(minutes(30));
     expect(await db.verificationToken.count()).toBe(0);
   });
 

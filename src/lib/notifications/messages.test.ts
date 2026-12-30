@@ -22,6 +22,8 @@ import {
   toRecipient,
   vendorApproved,
   vendorRejected,
+  vendorRestored,
+  vendorSuspended,
 } from "./messages";
 
 const BASE = "https://acyncravers.lk";
@@ -184,5 +186,16 @@ describe("Lost & Found messages (T-39)", () => {
     expect(m.sms).toBeUndefined();
     expect(m.email!.to).toBe(both.email);
     expect(lostFoundDeclined(notice, { phone: both.phone }, BASE)).toBeNull();
+  });
+});
+
+describe("shop suspension", () => {
+  it("tells the shop why, keeps the reason out of the SMS, and tells it when it is back", () => {
+    const s = vendorSuspended({ shopName: "Glow Gear", reason: "Selling fakes" }, both, BASE)!;
+    expect(s.email?.text).toContain("Reason: Selling fakes");
+    expect(s.email?.text).toContain("deliver your open orders");
+    expect(s.sms?.text).toContain(`${BASE}/vendor`);
+    expect(s.sms?.text).not.toContain("fakes");
+    expect(vendorRestored({ shopName: "Glow Gear" }, both, BASE)?.email?.subject).toMatch(/no longer suspended/);
   });
 });

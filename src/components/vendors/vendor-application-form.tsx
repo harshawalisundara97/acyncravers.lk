@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AcceptTermsField } from "@/components/policies/accept-terms-field";
 import { ImageUpload, type UploadedImage } from "@/components/uploads/image-upload";
 import { submitVendorApplication, type FormState } from "@/lib/vendors/actions";
 import { MAX_APPLICATION_DOCUMENTS } from "@/lib/vendors/schemas";
@@ -138,6 +139,8 @@ export function VendorApplicationForm({ defaults = {} }: { defaults?: Applicatio
           maxLength={24}
         />
       </fieldset>
+
+      <AcceptTermsField />
 
       {state?.error && (
         <p role="alert" className="text-sm text-destructive">

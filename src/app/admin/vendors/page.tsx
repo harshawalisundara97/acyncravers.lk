@@ -49,7 +49,7 @@ async function VendorQueue({ searchParams }: { searchParams: PageProps<"/admin/v
         ))}
       </nav>
       {vendors.length === 0 ? (
-        <p className="mt-8 text-muted-foreground">No {status.toLowerCase()} applications.</p>
+        <p className="mt-8 text-muted-foreground">No {status.toLowerCase()} {status === "SUSPENDED" ? "shops" : "applications"}.</p>
       ) : (
         <ul className="mt-8 divide-y divide-border rounded-xl border border-border">
           {vendors.map((v) => (

@@ -21,12 +21,15 @@ import {
   orderPlacedCustomer,
   orderPlacedVendor,
   orderShipped,
+  passwordChanged,
   returnRequestedVendor,
   returnUpdatedCustomer,
   subscriptionDue,
   subscriptionExpired,
   vendorApproved,
   vendorRejected,
+  vendorRestored,
+  vendorSuspended,
   type Outbound,
 } from "./messages";
 
@@ -201,6 +204,10 @@ export function notifyReturn(requestId: string, event: "requested" | "approved" 
   });
 }
 
+export function notifyPasswordChanged(email: string) {
+  return safely("password-changed", async () => [passwordChanged(email)]);
+}
+
 /** Admin approved or rejected a vendor application (sent according to its current status). */
 export function notifyVendorReviewed(vendorId: string) {
   return safely("vendor-reviewed", async () => {
@@ -210,6 +217,19 @@ export function notifyVendorReviewed(vendorId: string) {
     });
     if (vendor?.status === "APPROVED") return [vendorApproved(vendor, vendor.user)];
     if (vendor?.status === "REJECTED") return [vendorRejected({ shopName: vendor.shopName, reason: vendor.rejectionReason ?? "—" }, vendor.user)];
+    return [];
+  });
+}
+
+/** Admin suspended or restored a shop (sent according to its current status). */
+export function notifyVendorSuspension(vendorId: string) {
+  return safely("vendor-suspension", async () => {
+    const vendor = await db.vendor.findUnique({
+      where: { id: vendorId },
+      select: { shopName: true, status: true, suspensionReason: true, user: { select: contactSelect } },
+    });
+    if (vendor?.status === "SUSPENDED") return [vendorSuspended({ shopName: vendor.shopName, reason: vendor.suspensionReason ?? "—" }, vendor.user)];
+    if (vendor?.status === "APPROVED") return [vendorRestored(vendor, vendor.user)];
     return [];
   });
 }

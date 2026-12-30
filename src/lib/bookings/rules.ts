@@ -1,4 +1,4 @@
-import type { RentalBookingStatus } from "@/generated/prisma/enums";
+import type { RentalBookingStatus, VendorStatus } from "@/generated/prisma/enums";
 import { formatOrderNumber } from "@/lib/checkout/rules";
 
 /**
@@ -158,4 +158,12 @@ export function parseBookingStatus(value: string | string[] | undefined): Rental
 /** Whether the shop can mark the booking completed (confirmed, and the rental has started). */
 export function canComplete(b: { status: RentalBookingStatus; startDate: Date }, now: Date): boolean {
   return b.status === "CONFIRMED" && b.startDate <= sriLankaToday(now);
+}
+
+/** What `takesBookings` needs to know about a booking's rental. */
+export const takesBookingsSelect = { hiddenAt: true, vendor: { select: { status: true } } } as const;
+
+/** No new quotes or confirmations while an admin has the rental hidden or the shop suspended. */
+export function takesBookings(rental: { hiddenAt: Date | null; vendor: { status: VendorStatus } }): boolean {
+  return rental.hiddenAt === null && rental.vendor.status !== "SUSPENDED";
 }

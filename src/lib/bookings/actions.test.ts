@@ -103,8 +103,22 @@ describe("requestBooking", () => {
   });
 });
 
+const open = { hiddenAt: null, vendor: { status: "APPROVED" } };
+const closed = [
+  ["hidden rental", { ...open, hiddenAt: new Date() }],
+  ["suspended shop", { ...open, vendor: { status: "SUSPENDED" } }],
+] as const;
+
 describe("shop actions", () => {
-  const own = (over: object = {}) => ({ id: "b1", status: "REQUESTED", startDate: day("2026-12-05"), depositCents: null, depositMethod: null, depositStatus: null, depositHoldUntil: null, ...over });
+  it.each(closed)("can't quote but can still decline: %s", async (_name, rentalItem) => {
+    vi.mocked(db.rentalBooking.findFirst).mockResolvedValue(own({ rentalItem }) as never);
+    expect((await actions.quoteBooking(undefined, form({ id: "b1", finalPrice: "1" })))?.error).toMatch(/suspended/);
+    expect(db.rentalBooking.updateMany).not.toHaveBeenCalled();
+    vi.mocked(db.rentalBooking.updateMany).mockResolvedValue({ count: 1 });
+    expect(await actions.declineBooking(undefined, form({ id: "b1", reason: "Shop closed" }))).toEqual({ ok: true });
+  });
+
+  const own = (over: object = {}) => ({ id: "b1", status: "REQUESTED", startDate: day("2026-12-05"), depositCents: null, depositMethod: null, depositStatus: null, depositHoldUntil: null, rentalItem: open, ...over });
 
   it("quotes only its own open bookings, conditionally, and notifies the customer", async () => {
     vi.mocked(db.rentalBooking.findFirst).mockResolvedValue(own() as never);
@@ -171,7 +185,7 @@ describe("customer actions", () => {
 
   beforeEach(() => {
     vi.mocked(db.rentalBooking.findFirst).mockResolvedValue(booking() as never);
-    tx.rentalBooking.findUnique.mockResolvedValue({ status: "QUOTED", quotedAt, depositMethod: null, depositHoldUntil: null });
+    tx.rentalBooking.findUnique.mockResolvedValue({ status: "QUOTED", quotedAt, depositMethod: null, depositHoldUntil: null, rentalItem: open });
     tx.rentalBooking.findMany.mockResolvedValue([]);
   });
 
@@ -199,8 +213,14 @@ describe("customer actions", () => {
     expect((await actions.acceptQuote(undefined, accept("ON_DELIVERY", 1)))?.error).toMatch(/just updated/);
     tx.rentalBooking.findMany.mockResolvedValue([{ startDate: day("2026-12-05"), endDate: day("2026-12-05"), quantity: 2 }]);
     expect((await actions.acceptQuote(undefined, accept("ON_DELIVERY")))?.error).toMatch(/just booked/);
-    tx.rentalBooking.findUnique.mockResolvedValue({ status: "QUOTED", quotedAt, depositMethod: "PAYHERE", depositHoldUntil: new Date("2026-11-30T07:00:00Z") });
+    tx.rentalBooking.findUnique.mockResolvedValue({ status: "QUOTED", quotedAt, depositMethod: "PAYHERE", depositHoldUntil: new Date("2026-11-30T07:00:00Z"), rentalItem: open });
     expect((await actions.acceptQuote(undefined, accept("ON_DELIVERY")))?.error).toMatch(/still open/);
+    expect(tx.rentalBooking.update).not.toHaveBeenCalled();
+  });
+
+  it.each(closed)("can't confirm a quote: %s", async (_name, rentalItem) => {
+    tx.rentalBooking.findUnique.mockResolvedValue({ status: "QUOTED", quotedAt, depositMethod: null, depositHoldUntil: null, rentalItem });
+    expect((await actions.acceptQuote(undefined, accept("ON_DELIVERY")))?.error).toMatch(/isn't taking bookings/);
     expect(tx.rentalBooking.update).not.toHaveBeenCalled();
   });
 

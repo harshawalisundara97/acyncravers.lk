@@ -158,7 +158,7 @@ describe("getWishlist", () => {
 });
 
 describe("rentals", () => {
-  const visibleRental = { status: "ACTIVE", vendor: { ...visibleVendor, isDemo: false } };
+  const visibleRental = { status: "ACTIVE", hiddenAt: null, vendor: { ...visibleVendor, isDemo: false } };
 
   it("lists only ACTIVE rentals of visible shops, paged", async () => {
     vi.mocked(db.rentalItem.count).mockResolvedValue(30);
@@ -180,6 +180,7 @@ describe("rentals", () => {
       expect(connection).toHaveBeenCalled();
       expect(vi.mocked(db.rentalItem.findFirst).mock.calls[0][0]?.where).toEqual({
         status: "ACTIVE",
+        hiddenAt: null,
         slug: "fog",
         vendor: { ...visibleVendor, isDemo: false, slug: "neon-hub" },
       });

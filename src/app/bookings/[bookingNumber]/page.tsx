@@ -5,10 +5,12 @@ import { Suspense } from "react";
 import { BookingSummary, bookingSummarySelect } from "@/components/bookings/booking-summary";
 import { CustomerBookingActions } from "@/components/bookings/customer-booking-actions";
 import { requireUser } from "@/lib/auth/guards";
-import { hasActiveHold } from "@/lib/bookings/rules";
+import { hasActiveHold, takesBookings, takesBookingsSelect } from "@/lib/bookings/rules";
 import { db } from "@/lib/db";
 import { getCardCheckoutConfig } from "@/lib/payhere/config";
 import { requestNow } from "@/lib/storefront/queries";
+import { publicContactPhone } from "@/lib/vendors/contact";
+import { ContactButtons } from "@/components/vendors/contact-buttons";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
 
@@ -48,7 +50,8 @@ async function Booking({ params, searchParams }: Pick<PageProps<"/bookings/[book
       note: true,
       contactName: true,
       contactPhone: true,
-      vendor: { select: { shopName: true, slug: true } },
+      vendor: { select: { shopName: true, slug: true, isDemo: true, contactPhone: true } },
+      rentalItem: { select: takesBookingsSelect },
     },
   });
   if (!booking) notFound();
@@ -65,6 +68,8 @@ async function Booking({ params, searchParams }: Pick<PageProps<"/bookings/[book
   }
 
   const open = booking.status === "REQUESTED" || booking.status === "QUOTED";
+  const phone = publicContactPhone(booking.vendor);
+  const paused = open && !takesBookings(booking.rentalItem);
   const held = hasActiveHold(booking, now);
   const holdNote = held && booking.depositStatus === "PENDING" && payhere !== "return";
   return (
@@ -87,14 +92,19 @@ async function Booking({ params, searchParams }: Pick<PageProps<"/bookings/[book
         {booking.location && <p className="text-muted-foreground">{booking.location}</p>}
         {booking.note && <p className="mt-2 whitespace-pre-line text-muted-foreground">{booking.note}</p>}
       </section>
-      {holdNote && (
+      {paused && (
+        <p role="status" className="rounded-xl border border-destructive p-4 text-sm">
+          This shop or rental isn&apos;t taking bookings right now, so this request can&apos;t be confirmed. You can cancel it below.
+        </p>
+      )}
+      {holdNote && !paused && (
         <p className="text-sm text-muted-foreground">A card payment for the deposit was started. If you closed PayHere, you can start it again below.</p>
       )}
       {open && (
         <CustomerBookingActions
           bookingNumber={booking.bookingNumber}
           quote={
-            booking.status === "QUOTED" && booking.quotedAt
+            booking.status === "QUOTED" && booking.quotedAt && !paused
               ? {
                   quotedAt: booking.quotedAt.getTime(),
                   depositCents: booking.depositCents ?? 0,
@@ -106,13 +116,24 @@ async function Booking({ params, searchParams }: Pick<PageProps<"/bookings/[book
           cardAvailable={getCardCheckoutConfig() !== null}
         />
       )}
-      <p className="text-sm text-muted-foreground">
-        Questions? Visit{" "}
-        <Link href={`/shop/${booking.vendor.slug}`} className="text-neon-cyan hover:underline">
-          {booking.vendor.shopName}
-        </Link>
-        .
-      </p>
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+        <p>
+          Questions? {phone ? "Ask" : "Visit"}{" "}
+          <Link href={`/shop/${booking.vendor.slug}`} className="text-neon-cyan hover:underline">
+            {booking.vendor.shopName}
+          </Link>
+          , or{" "}
+          <Link href="/help" className="text-neon-cyan hover:underline">
+            get help from acyncravers.lk
+          </Link>
+          .
+        </p>
+        {phone && (
+          <div className="text-foreground">
+            <ContactButtons phone={phone} name={booking.vendor.shopName} message={`Hi ${booking.vendor.shopName}, I have a question about my booking ${booking.bookingNumber}: `} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

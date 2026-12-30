@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { textareaClass } from "@/components/vendors/vendor-application-form";
+import { AgreeLine } from "@/components/policies/policy-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,6 +92,7 @@ export function BookingRequestForm({
       <Button type="submit" size="lg" className="px-5 shadow-glow-pink" disabled={pending}>
         {pending ? "Sending…" : "Request booking"}
       </Button>
+      <AgreeLine action="sending this request" />
     </form>
   );
 }

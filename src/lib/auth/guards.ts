@@ -8,16 +8,22 @@ import { checkAccess, signInPath } from "./roles";
 
 export type CurrentUser = { id: string; name: string | null; email: string | null; role: Role };
 
-/** Signed-in user with the role read fresh from the database, or `null`. */
+/**
+ * Signed-in user with the role read fresh from the database, or `null`. Also `null` for a session from before
+ * the last password reset (its version is older).
+ */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   await connection(); // auth() uses crypto randomness; mark this as request-time for Cache Components
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;
-  return db.user.findUnique({
+  const found = await db.user.findUnique({
     where: { id },
-    select: { id: true, name: true, email: true, role: true },
+    select: { id: true, name: true, email: true, role: true, sessionVersion: true },
   });
+  if (!found) return null;
+  const { sessionVersion, ...user } = found;
+  return sessionVersion === (session.user.sessionVersion ?? 0) ? user : null;
 }
 
 /**

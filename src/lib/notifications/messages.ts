@@ -178,6 +178,17 @@ export function returnUpdatedCustomer(r: ReturnNotice, event: "approved" | "reje
   });
 }
 
+export function passwordChanged(email: string, base = siteUrl()): Outbound | null {
+  return toRecipient({ email }, "", {
+    subject: "Your password was changed",
+    body: [
+      `The password for your ${BRAND} account was just changed, and all devices were signed out.`,
+      "",
+      `If this wasn't you, reset it now: ${base}/forgot-password`,
+    ],
+  });
+}
+
 export function vendorApproved(o: { shopName: string }, contact: Contact, base = siteUrl()): Outbound | null {
   const link = `${base}/become-a-vendor`;
   return toRecipient(contact, `${BRAND}: your shop ${o.shopName} is approved! Pick a plan to start selling: ${link}`, {
@@ -200,6 +211,36 @@ export function vendorRejected(o: { shopName: string; reason: string }, contact:
       `Reason: ${o.reason}`,
       "",
       `You can update and re-submit it here: ${link}`,
+    ],
+  });
+}
+
+export function vendorSuspended(o: { shopName: string; reason: string }, contact: Contact, base = siteUrl()): Outbound | null {
+  const link = `${base}/vendor`;
+  return toRecipient(contact, `${BRAND}: your shop ${o.shopName} is suspended and takes no new orders. Please finish open orders. Reason: ${link}`, {
+    subject: `${o.shopName} is suspended`,
+    body: [
+      `Your shop ${o.shopName} is suspended. Customers can't see it or place new orders or bookings.`,
+      `Reason: ${o.reason}`,
+      "",
+      "Please still deliver your open orders and confirmed bookings, and answer returns.",
+      "If your plan renews by card, it keeps renewing until you turn that off on the Subscription page.",
+      "",
+      `Open your shop: ${link}`,
+      `Think this is a mistake? Contact us: ${base}/help`,
+    ],
+  });
+}
+
+export function vendorRestored(o: { shopName: string }, contact: Contact, base = siteUrl()): Outbound | null {
+  const link = `${base}/vendor`;
+  return toRecipient(contact, `${BRAND}: your shop ${o.shopName} is no longer suspended. Check your plan and listings: ${link}`, {
+    subject: `${o.shopName} is no longer suspended`,
+    body: [
+      `Your shop ${o.shopName} is no longer suspended.`,
+      "Customers can see it and order again while your plan is paid.",
+      "",
+      `Open your shop: ${link}`,
     ],
   });
 }

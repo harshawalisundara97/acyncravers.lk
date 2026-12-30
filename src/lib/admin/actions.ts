@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { slugify } from "@/lib/vendors/application";
 import { recordAudit } from "./audit";
 import { categoryParentError } from "./rules";
-import { categorySchema, hideLostFoundPostSchema, hideProductSchema, hideReviewSchema, idSchema } from "./schemas";
+import { categorySchema, hideLostFoundPostSchema, hideProductSchema, hideRentalSchema, hideReviewSchema, idSchema } from "./schemas";
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
 
@@ -157,6 +157,44 @@ export async function unhideProduct(_prev: FormState, formData: FormData): Promi
       });
       if (count !== 1) throw new Conflict("This product is not hidden.");
       await recordAudit(tx, admin, "product.unhide", { type: "Product", id: id.data.id });
+    }),
+  );
+}
+
+// ---------- Rental moderation ----------
+
+/** Takes a rental off the storefront (no new bookings) with a reason the vendor sees. Confirmed bookings go on. */
+export async function hideRental(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireRole(["ADMIN"]);
+  const parsed = hideRentalSchema.safeParse({ id: formData.get("id"), reason: formData.get("reason") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the reason." };
+  const { id, reason } = parsed.data;
+
+  return guarded(() =>
+    db.$transaction(async (tx) => {
+      const { count } = await tx.rentalItem.updateMany({
+        where: { id, hiddenAt: null },
+        data: { hiddenAt: new Date(), hiddenReason: reason },
+      });
+      if (count !== 1) throw new Conflict("This rental is already hidden (or no longer exists).");
+      await recordAudit(tx, admin, "rental.hide", { type: "Rental", id }, reason);
+    }),
+  );
+}
+
+export async function unhideRental(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireRole(["ADMIN"]);
+  const id = idSchema.safeParse({ id: formData.get("id") });
+  if (!id.success) return { error: "Unknown rental." };
+
+  return guarded(() =>
+    db.$transaction(async (tx) => {
+      const { count } = await tx.rentalItem.updateMany({
+        where: { id: id.data.id, hiddenAt: { not: null } },
+        data: { hiddenAt: null, hiddenReason: null },
+      });
+      if (count !== 1) throw new Conflict("This rental is not hidden.");
+      await recordAudit(tx, admin, "rental.unhide", { type: "Rental", id: id.data.id });
     }),
   );
 }

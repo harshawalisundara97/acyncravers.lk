@@ -147,7 +147,7 @@ export const getCategory = cache((slug: string) =>
 export const getVisibleVendor = cache(async (slug: string) =>
   db.vendor.findFirst({
     where: { ...visibleVendorWhere(await requestNow()), slug },
-    select: { id: true, shopName: true, slug: true, description: true, isDemo: true },
+    select: { id: true, shopName: true, slug: true, description: true, isDemo: true, contactPhone: true },
   }),
 );
 

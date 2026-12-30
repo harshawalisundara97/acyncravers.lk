@@ -23,12 +23,15 @@ import {
   formatBookingNumber,
   hasActiveHold,
   rentalDays,
+  takesBookings,
+  takesBookingsSelect,
 } from "./rules";
 import { bookingAcceptSchema, bookingDeclineSchema, bookingIdSchema, bookingNumberSchema, bookingQuoteSchema, bookingRequestSchema } from "./schemas";
 import { availableFor, lockRentalRow } from "./server";
 
 const text = (v: FormDataEntryValue | null, max = 2000) => (typeof v === "string" ? v.slice(0, max) : undefined);
 const firstIssue = (issues: { message: string }[], fallback: string) => issues[0]?.message ?? fallback;
+const PAUSED = "This shop or rental isn't taking bookings right now.";
 const CHANGED = "This booking was just updated. Reload to see its current status.";
 const holdMessage = (until: Date) => `The customer is paying the deposit by card right now (until ${formatOrderDate(until)}). Try again after that.`;
 
@@ -172,9 +175,10 @@ export async function acceptQuote(_prev: AcceptState, formData: FormData): Promi
     await tx.$queryRaw`SELECT id FROM "RentalBooking" WHERE id = ${booking.id} FOR UPDATE`;
     const fresh = await tx.rentalBooking.findUnique({
       where: { id: booking.id },
-      select: { status: true, quotedAt: true, depositMethod: true, depositHoldUntil: true },
+      select: { status: true, quotedAt: true, depositMethod: true, depositHoldUntil: true, rentalItem: { select: takesBookingsSelect } },
     });
     if (!fresh || fresh.status !== "QUOTED" || fresh.quotedAt?.getTime() !== parsed.data.quotedAt) return { error: CHANGED };
+    if (!takesBookings(fresh.rentalItem)) return { error: PAUSED };
     if (!card && deposit > 0 && hasActiveHold(fresh, now)) {
       return { error: `A card payment for the deposit is still open (until ${formatOrderDate(fresh.depositHoldUntil!)}). Finish it, or choose pay on delivery after that.` };
     }
@@ -246,7 +250,7 @@ export async function cancelBooking(_prev: SimpleState, formData: FormData): Pro
 async function shopBooking(userId: string, id: string) {
   return db.rentalBooking.findFirst({
     where: { id, vendor: { userId } },
-    select: { id: true, status: true, startDate: true, depositCents: true, depositMethod: true, depositStatus: true, depositHoldUntil: true },
+    select: { id: true, status: true, startDate: true, depositCents: true, depositMethod: true, depositStatus: true, depositHoldUntil: true, rentalItem: { select: takesBookingsSelect } },
   });
 }
 
@@ -265,6 +269,7 @@ export async function quoteBooking(_prev: SimpleState, formData: FormData): Prom
   if (!(OPEN_STATUSES as readonly string[]).includes(booking.status)) {
     return { error: `A booking that is "${STATUS_LABEL[booking.status]}" can't be quoted.` };
   }
+  if (!takesBookings(booking.rentalItem)) return { error: "You can't quote while your shop is suspended or this rental is hidden." };
   const now = new Date();
   if (hasActiveHold(booking, now)) return { error: holdMessage(booking.depositHoldUntil!) };
 

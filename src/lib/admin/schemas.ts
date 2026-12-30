@@ -21,7 +21,7 @@ export const categorySchema = z.object({
 });
 export type CategoryInput = z.infer<typeof categorySchema>;
 
-/** Hide a product or a review: the reason is stored with it (and shown to the vendor for products). */
+/** Hide a product, rental or review: the reason is stored with it (and shown to the vendor for products and rentals). */
 export const hideProductSchema = z.object({
   id: z.string().min(1),
   reason: z
@@ -33,3 +33,4 @@ export const hideProductSchema = z.object({
 
 export const hideReviewSchema = hideProductSchema;
 export const hideLostFoundPostSchema = hideProductSchema;
+export const hideRentalSchema = hideProductSchema;

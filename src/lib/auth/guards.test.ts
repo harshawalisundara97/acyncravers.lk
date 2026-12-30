@@ -19,7 +19,7 @@ const mockFindUser = vi.mocked(db.user.findUnique as unknown as () => Promise<un
 
 function signedInAs(role: "CUSTOMER" | "VENDOR" | "ADMIN", sessionRole = role) {
   mockAuth.mockResolvedValue({ user: { id: "u1", role: sessionRole } });
-  mockFindUser.mockResolvedValue({ id: "u1", name: "U", email: "u@example.com", role });
+  mockFindUser.mockResolvedValue({ id: "u1", name: "U", email: "u@example.com", role, sessionVersion: 0 });
 }
 
 describe("requireRole", () => {
@@ -51,6 +51,18 @@ describe("requireRole", () => {
   it("trusts the database role over a stale session role", async () => {
     signedInAs("CUSTOMER", "ADMIN"); // role revoked after the JWT was issued
     await expect(requireRole(["ADMIN"])).rejects.toThrow("REDIRECT:/forbidden");
+  });
+
+  it("ends sessions from before a password reset, and keeps newer ones", async () => {
+    const session = (sessionVersion?: number) => mockAuth.mockResolvedValue({ user: { id: "u1", role: "ADMIN", sessionVersion } });
+    mockFindUser.mockResolvedValue({ id: "u1", name: "U", email: "u@example.com", role: "ADMIN", sessionVersion: 1 });
+    for (const old of [undefined, 0]) {
+      session(old);
+      await expect(requireRole(["ADMIN"])).rejects.toThrow("REDIRECT:/sign-in");
+    }
+    session(1);
+    const user = await requireRole(["ADMIN"]);
+    expect(user).toEqual({ id: "u1", name: "U", email: "u@example.com", role: "ADMIN" });
   });
 
   it("treats a deleted user as signed out", async () => {

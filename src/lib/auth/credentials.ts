@@ -32,5 +32,5 @@ export async function authorizePassword(raw: unknown, request: Pick<Request, "he
 
   await attempt.giveBack();
   await clearAttempts("signInEmail", email);
-  return { id: user.id, email: user.email, name: user.name, image: user.image, role: user.role };
+  return { id: user.id, email: user.email, name: user.name, image: user.image, role: user.role, sessionVersion: user.sessionVersion };
 }

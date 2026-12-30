@@ -13,10 +13,10 @@ export function rentalSlugBase(name: string): string {
   return slug === "shop" && !/shop/i.test(name) ? "rental" : slug;
 }
 
-/** Prisma `where` for publicly visible rentals: ACTIVE, from an approved shop with a live subscription. */
+/** Prisma `where` for publicly visible rentals: ACTIVE, not hidden by an admin, from an approved shop with a live subscription. */
 export function visibleRentalWhere(now: Date) {
   // Demo shops (not real sellers) never show rentals, so nothing can be booked from them.
-  return { status: "ACTIVE" as const, vendor: { ...visibleVendorWhere(now), isDemo: false } };
+  return { status: "ACTIVE" as const, hiddenAt: null, vendor: { ...visibleVendorWhere(now), isDemo: false } };
 }
 
 export type RentalFilters = { q?: string; page: number };

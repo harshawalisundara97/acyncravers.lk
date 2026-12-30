@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useState } from "react";
+import { AgreeLine } from "@/components/policies/policy-links";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -280,6 +281,7 @@ export function CheckoutForm({
         <Button type="submit" size="lg" disabled={blocked || pending} className="w-full shadow-glow-pink">
           {pending ? "Placing order…" : method === "PAYHERE" ? "Place order & pay" : "Place order"}
         </Button>
+        <AgreeLine action="placing this order" returns />
         <Link href="/cart" className="text-center text-sm text-muted-foreground hover:text-neon-cyan">
           Edit cart
         </Link>

@@ -14,7 +14,7 @@ vi.mock("@/lib/db", () => {
 });
 vi.mock("./password", () => ({ hashPassword: vi.fn(async () => "new-hash") }));
 vi.mock("@/lib/rate-limit/server", () => ({ takeAttempt: vi.fn(), clearAttempts: vi.fn() }));
-vi.mock("@/lib/notifications/notify", () => ({ deliver: vi.fn() }));
+vi.mock("@/lib/notifications/notify", () => ({ deliver: vi.fn(), notifyPasswordChanged: vi.fn() }));
 
 const { after } = await import("next/server");
 const { db } = await import("@/lib/db");
@@ -98,7 +98,7 @@ describe("resetPassword", () => {
     vi.mocked(db.user.updateMany).mockResolvedValue({ count: 1 });
     expect(await send()).toEqual({ ok: true });
     expect(vi.mocked(db.verificationToken.findFirst).mock.calls[0][0]!.where).toMatchObject({ token: sha256(TOKEN), identifier: { startsWith: "reset:" } });
-    expect(db.user.updateMany).toHaveBeenCalledWith({ where: { email: "a@x.lk" }, data: { passwordHash: "new-hash" } });
+    expect(db.user.updateMany).toHaveBeenCalledWith({ where: { email: "a@x.lk" }, data: { passwordHash: "new-hash", sessionVersion: { increment: 1 } } });
     expect(db.verificationToken.deleteMany).toHaveBeenLastCalledWith({ where: { identifier: "reset:a@x.lk" } });
     expect(clearAttempts).toHaveBeenCalledWith("signInEmail", "a@x.lk");
   });

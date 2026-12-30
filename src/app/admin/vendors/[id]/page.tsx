@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SuspensionControls } from "@/components/admin/suspension-controls";
 import { ReviewActions } from "@/components/vendors/review-actions";
 import { requireRole } from "@/lib/auth/guards";
 import { auditLabel } from "@/lib/admin/rules";
 import { db } from "@/lib/db";
 import { formatOrderDate } from "@/lib/orders/rules";
+import { SELLER_TERMS_VERSION } from "@/lib/policies/rules";
 import { canReview } from "@/lib/vendors/application";
 import { documentLinks } from "@/lib/vendors/documents";
 
@@ -34,12 +36,18 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+function termsStatus(accepted: { version: string; acceptedAt: Date }[]): string {
+  const list = accepted.map((t) => `Accepted ${t.version} on ${formatOrderDate(t.acceptedAt)}`);
+  if (!accepted.some((t) => t.version === SELLER_TERMS_VERSION)) list.unshift(`Current version (${SELLER_TERMS_VERSION}) not accepted`);
+  return list.join(" · ");
+}
+
 async function VendorReview({ params }: { params: PageProps<"/admin/vendors/[id]">["params"] }) {
   await requireRole(["ADMIN"], "/admin/vendors");
   const { id } = await params;
   const vendor = await db.vendor.findUnique({
     where: { id },
-    include: { user: { select: { name: true, email: true, phone: true } } },
+    include: { user: { select: { name: true, email: true, phone: true } }, termsAccepted: { orderBy: { acceptedAt: "desc" } } },
   });
   if (!vendor) notFound();
   const history = await db.adminAuditLog.findMany({
@@ -60,12 +68,15 @@ async function VendorReview({ params }: { params: PageProps<"/admin/vendors/[id]
       <dl className="mt-8 divide-y divide-border">
         <Row label="Applicant" value={`${vendor.user.name ?? ""} <${vendor.user.email ?? "no email"}>`} />
         <Row label="Mobile" value={vendor.user.phone} />
+        <Row label="Public contact" value={vendor.contactPhone} />
+        <Row label="Seller terms" value={termsStatus(vendor.termsAccepted)} />
         <Row label="Shop slug" value={vendor.slug} />
         <Row label="Description" value={vendor.description} />
         <Row label="NIC" value={vendor.nicNumber} />
         <Row label="BR" value={vendor.brNumber} />
         <Row label="Bank" value={[vendor.bankName, vendor.bankBranch].filter(Boolean).join(" — ")} />
         <Row label="Account" value={[vendor.bankAccountName, vendor.bankAccountNumber].filter(Boolean).join(" · ")} />
+        {vendor.suspendedAt && <Row label="Suspended" value={`${formatOrderDate(vendor.suspendedAt)}: ${vendor.suspensionReason ?? ""}`} />}
         {vendor.rejectionReason && <Row label="Rejection reason" value={vendor.rejectionReason} />}
       </dl>
 
@@ -100,6 +111,8 @@ async function VendorReview({ params }: { params: PageProps<"/admin/vendors/[id]
           </ul>
         </>
       )}
+
+      {(vendor.status === "APPROVED" || vendor.status === "SUSPENDED") && <SuspensionControls vendorId={vendor.id} suspended={vendor.status === "SUSPENDED"} />}
 
       {canReview(vendor.status) && (
         <section className="mt-12">

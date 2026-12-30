@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { POLICIES } from "@/lib/policies/rules";
 import { mainNav } from "./nav-links";
 
 export function SiteFooter() {
@@ -11,7 +12,7 @@ export function SiteFooter() {
             EDM party and event essentials from Sri Lankan vendors.
           </p>
         </div>
-        <nav aria-label="Footer">
+        <nav aria-label="Footer" className="flex max-w-xl flex-col gap-4">
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
             {mainNav.map((item) => (
               <li key={item.label}>
@@ -25,6 +26,20 @@ export function SiteFooter() {
                 Track order
               </Link>
             </li>
+            <li>
+              <Link href="/help" className="hover:text-neon-cyan">
+                Help
+              </Link>
+            </li>
+          </ul>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            {POLICIES.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="hover:text-neon-cyan">
+                  {p.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>

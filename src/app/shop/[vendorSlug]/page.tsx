@@ -8,9 +8,11 @@ import { StarRating } from "@/components/reviews/star-rating";
 import { DemoBadge, DemoNotice } from "@/components/storefront/demo-notice";
 import { ListingSkeleton } from "@/components/storefront/listing-skeleton";
 import { ProductBrowser } from "@/components/storefront/product-browser";
+import { ContactButtons } from "@/components/vendors/contact-buttons";
 import { metaDescription } from "@/lib/storefront/catalog";
 import { formatRating, reviewCountLabel } from "@/lib/reviews/rules";
 import { getShopRentals, getVendorRating, getVisibleVendor, requestNow } from "@/lib/storefront/queries";
+import { publicContactPhone } from "@/lib/vendors/contact";
 
 export async function generateMetadata({ params }: PageProps<"/shop/[vendorSlug]">): Promise<Metadata> {
   const { vendorSlug } = await params;
@@ -41,6 +43,8 @@ async function VendorShop({ params, searchParams }: PageProps<"/shop/[vendorSlug
   if (!vendor) notFound();
   const [rating, rentals] = await Promise.all([getVendorRating(vendor.id), getShopRentals(vendor.id, await requestNow())]);
 
+  const phone = publicContactPhone(vendor);
+
   return (
     <>
       <Link href="/shop" className="text-sm text-neon-cyan hover:underline">
@@ -68,6 +72,11 @@ async function VendorShop({ params, searchParams }: PageProps<"/shop/[vendorSlug
           </p>
           {vendor.description && (
             <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{vendor.description}</p>
+          )}
+          {phone && (
+            <div className="mt-4">
+              <ContactButtons phone={phone} name={vendor.shopName} message={`Hi ${vendor.shopName}, I found your shop on acyncravers.lk. `} />
+            </div>
           )}
         </div>
       </header>

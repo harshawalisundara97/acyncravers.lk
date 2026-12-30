@@ -15,12 +15,13 @@ const now = new Date("2026-11-27T10:00:00Z");
 
 describe("visibleRentalWhere", () => {
   it("only ACTIVE rentals of visible shops", () => {
-    expect(visibleRentalWhere(now)).toEqual({ status: "ACTIVE", vendor: { ...visibleVendorWhere(now), isDemo: false } });
+    expect(visibleRentalWhere(now)).toEqual({ status: "ACTIVE", hiddenAt: null, vendor: { ...visibleVendorWhere(now), isDemo: false } });
   });
 
   it("keeps visibility when looking up by slugs", () => {
     expect(visibleRentalBySlugWhere("neon-hub", "par-lights", now)).toEqual({
       status: "ACTIVE",
+      hiddenAt: null,
       slug: "par-lights",
       vendor: { ...visibleVendorWhere(now), isDemo: false, slug: "neon-hub" },
     });

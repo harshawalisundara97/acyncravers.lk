@@ -16,12 +16,16 @@ export const authConfig = {
     jwt({ token, user }) {
       // `user` is only present on sign-in; the role in the token is for optimistic UI/proxy
       // checks. Server guards re-read the role from the database.
-      if (user) token.role = user.role ?? "CUSTOMER";
+      if (user) {
+        token.role = user.role ?? "CUSTOMER";
+        token.sessionVersion = user.sessionVersion ?? 0;
+      }
       return token;
     },
     session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
       session.user.role = token.role ?? "CUSTOMER";
+      session.user.sessionVersion = token.sessionVersion ?? 0; // sessions from before T-27 have none
       return session;
     },
   },

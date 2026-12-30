@@ -11,6 +11,7 @@ import { ReturnSummary, returnSummarySelect } from "@/components/returns/return-
 import { NoteField, TextField } from "@/components/finance/field";
 import { ActionForm } from "@/components/ui/action-form";
 import { UnpaidOrderActions } from "@/components/orders/unpaid-order-actions";
+import { ContactButtons } from "@/components/vendors/contact-buttons";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/guards";
 import { canResumePayment } from "@/lib/checkout/payhere";
@@ -23,6 +24,7 @@ import { escalateReturn, withdrawReturn } from "@/lib/returns/actions";
 import { canRequestReturn, claimedUnits } from "@/lib/returns/rules";
 import { requestNow } from "@/lib/storefront/queries";
 import { formatLkr } from "@/lib/subscriptions/rules";
+import { publicContactPhone } from "@/lib/vendors/contact";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
@@ -83,7 +85,7 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[orderNum
           subtotalCents: true,
           shippingCents: true,
           discountCents: true,
-          vendor: { select: { shopName: true, slug: true } },
+          vendor: { select: { shopName: true, slug: true, isDemo: true, contactPhone: true } },
           items: {
             orderBy: { createdAt: "asc" },
             select: { id: true, productName: true, variantLabel: true, unitPriceCents: true, quantity: true },
@@ -177,7 +179,9 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[orderNum
         )}
       </div>
 
-      {order.vendorOrders.map((vo) => (
+      {order.vendorOrders.map((vo) => {
+        const phone = publicContactPhone(vo.vendor);
+        return (
         <section key={vo.id} aria-label={`Items from ${vo.vendor.shopName}`} className="rounded-xl border border-border bg-card">
           <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 text-sm">
             <span>
@@ -264,8 +268,25 @@ async function Order({ params, searchParams }: Pick<PageProps<"/orders/[orderNum
                 </Link>
               </p>
             )}
+          <div className="flex flex-col gap-2 border-t border-border px-4 py-3 text-sm">
+            {phone ? (
+              <>
+                <p className="text-muted-foreground">Questions about this delivery? Ask {vo.vendor.shopName}:</p>
+                <ContactButtons phone={phone} name={vo.vendor.shopName} message={`Hi ${vo.vendor.shopName}, I have a question about my order ${order.orderNumber}: `} />
+              </>
+            ) : (
+              <p className="text-muted-foreground">{vo.vendor.shopName} hasn&apos;t added a contact number yet.</p>
+            )}
+            <p className="text-muted-foreground">
+              No answer?{" "}
+              <Link href="/help" className="text-neon-cyan hover:underline">
+                Get help from acyncravers.lk
+              </Link>
+            </p>
+          </div>
         </section>
-      ))}
+        );
+      })}
 
       <div className="grid gap-6 sm:grid-cols-2">
         <section className="rounded-xl border border-border bg-card p-4 text-sm">

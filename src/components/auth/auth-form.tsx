@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
+import { AgreeLine } from "@/components/policies/policy-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,6 +74,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           </Button>
         </form>
       )}
+
+      {mode === "sign-up" && <AgreeLine action="creating an account" />}
 
       <p className="text-center text-sm text-muted-foreground">
         {mode === "sign-in" ? "New here? " : "Already have an account? "}

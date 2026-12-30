@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { notificationMode } from "@/lib/notifications/adapters";
 import { passwordReset } from "@/lib/notifications/messages";
-import { deliver } from "@/lib/notifications/notify";
+import { deliver, notifyPasswordChanged } from "@/lib/notifications/notify";
 import { clearAttempts } from "@/lib/rate-limit/server";
 import { hashPassword } from "./password";
 
@@ -37,7 +37,7 @@ export async function sendPasswordReset(email: string, now: Date = new Date()): 
   }
 }
 
-/** Sets the new password if the link is still good. False when it is unknown, expired or already used. */
+/** Sets the new password and ends the account's sessions, if the link is still good. False when it is unknown, expired or already used. */
 export async function applyPasswordReset(token: string, password: string, now: Date = new Date()): Promise<boolean> {
   const good = { token: hashToken(token), identifier: { startsWith: PREFIX }, expires: { gt: now } };
   const found = await db.verificationToken.findFirst({ where: good, select: { identifier: true } });
@@ -50,10 +50,18 @@ export async function applyPasswordReset(token: string, password: string, now: D
     // Deleting is the claim: of two requests with the same link, only one deletes a row.
     const claimed = await tx.verificationToken.deleteMany({ where: { ...good, identifier } });
     if (claimed.count !== 1) return false;
-    const { count } = await tx.user.updateMany({ where: { email }, data: { passwordHash } });
+    const { count } = await tx.user.updateMany({ where: { email }, data: { passwordHash, sessionVersion: { increment: 1 } } });
     await tx.verificationToken.deleteMany({ where: { identifier } });
     return count === 1;
   });
-  if (changed) await clearAttempts("signInEmail", email);
+  if (changed) {
+    await clearAttempts("signInEmail", email);
+    await notifyPasswordChanged(email);
+  }
   return changed;
+}
+
+/** Daily cron: drop links that were never used. */
+export async function purgeResetTokens(now: Date): Promise<void> {
+  await db.verificationToken.deleteMany({ where: { identifier: { startsWith: PREFIX }, expires: { lte: now } } });
 }

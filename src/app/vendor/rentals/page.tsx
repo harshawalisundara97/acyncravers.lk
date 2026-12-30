@@ -34,7 +34,7 @@ async function RentalList() {
   const user = await requireRole(["VENDOR"], "/vendor/rentals");
   const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, status: true, slug: true } });
   if (!vendor || vendor.status !== "APPROVED") {
-    return <p className="mt-8 text-muted-foreground">Your vendor account is not approved, so you can&apos;t manage rentals.</p>;
+    return <p className="mt-8 text-muted-foreground">Your shop is not active, so you can&apos;t manage rentals.</p>;
   }
 
   const [allowance, rentals] = await Promise.all([
@@ -90,12 +90,15 @@ async function RentalList() {
                 </p>
                 <p className={`text-xs font-medium ${statusTone[r.status]}`}>
                   {r.status}
-                  {r.status === "ACTIVE" && (
+                  {r.status === "ACTIVE" && !r.hiddenAt && (
                     <Link href={rentalHref({ slug: r.slug, vendor: { slug: vendor.slug } })} className="ml-2 font-normal text-neon-cyan hover:underline">
                       View listing
                     </Link>
                   )}
                 </p>
+                {r.hiddenAt && (
+                  <p className="text-xs break-words text-destructive">Hidden from customers by the admin team{r.hiddenReason ? `: ${r.hiddenReason}` : "."}</p>
+                )}
               </div>
               <ArchiveRentalButton id={r.id} archived={r.status === "ARCHIVED"} />
             </li>

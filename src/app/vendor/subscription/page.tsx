@@ -41,7 +41,9 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
     where: { userId: user.id },
     select: { id: true, status: true, user: { select: { phone: true } } },
   });
-  if (!vendor || vendor.status !== "APPROVED") {
+  // A suspended shop can't pay, but it can still see its plan and stop a card that renews every month.
+  const suspended = vendor?.status === "SUSPENDED";
+  if (!vendor || (vendor.status !== "APPROVED" && !suspended)) {
     return (
       <p className="mt-8 text-muted-foreground">Your vendor account is not approved, so you can&apos;t subscribe.</p>
     );
@@ -126,7 +128,7 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
         )}
       </section>
 
-      {cardPayments && !autoRenew && !hasPending && plans.length > 0 && (
+      {!suspended && cardPayments && !autoRenew && !hasPending && plans.length > 0 && (
         <section className="mt-10">
           <h2 className="font-heading text-xl font-semibold">{live ? "Renew by card" : "Pay by card"}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -143,7 +145,7 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
         </section>
       )}
 
-      {!autoRenew && (
+      {!suspended && !autoRenew && (
         <section className="mt-10">
           <h2 className="font-heading text-xl font-semibold">
             {live ? "Renew by bank transfer" : cardPayments ? "Or pay by bank transfer" : "Choose a plan"}
@@ -157,7 +159,12 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
                 ))}
               </ul>
             ) : (
-              <p className="mt-2">Contact support for our bank details.</p>
+              <p className="mt-2">
+                <Link href="/help" className="text-neon-cyan hover:underline">
+                  Contact us
+                </Link>{" "}
+                for our bank details.
+              </p>
             )}
           </div>
           <div className="mt-6">

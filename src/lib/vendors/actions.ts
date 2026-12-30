@@ -8,10 +8,12 @@ import { unstable_update } from "@/auth";
 import { recordAudit } from "@/lib/admin/audit";
 import { requireRole, requireUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
-import { notifyVendorReviewed } from "@/lib/notifications/notify";
+import { notifyVendorReviewed, notifyVendorSuspension } from "@/lib/notifications/notify";
+import { SELLER_TERMS_VERSION, TERMS_ERROR, acceptsCurrentTerms } from "@/lib/policies/rules";
 import { applicationGate, slugify } from "./application";
+import { contactPhoneSchema } from "./contact";
 import { verifyApplicationDocuments } from "./documents";
-import { rejectApplicationSchema, vendorApplicationSchema, vendorIdSchema } from "./schemas";
+import { rejectApplicationSchema, suspensionSchema, vendorApplicationSchema, vendorIdSchema } from "./schemas";
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
 
@@ -61,6 +63,7 @@ export async function submitVendorApplication(_prev: FormState, formData: FormDa
     documents: parseDocuments(formData.get("documents")),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check your details." };
+  if (!acceptsCurrentTerms(formData.get("sellerTerms"))) return { error: TERMS_ERROR };
 
   const existing = await db.vendor.findUnique({ where: { userId: user.id }, select: { status: true } });
   const gate = applicationGate(user.role, existing);
@@ -89,7 +92,7 @@ export async function submitVendorApplication(_prev: FormState, formData: FormDa
     await db.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { phone } });
       if (gate.mode === "create") {
-        await tx.vendor.create({ data: { ...data, userId: user.id } });
+        await tx.vendor.create({ data: { ...data, userId: user.id, termsAccepted: { create: { version: SELLER_TERMS_VERSION } } } });
         return;
       }
       // Only a still-rejected application flips back to PENDING (guards against double submits).
@@ -98,6 +101,8 @@ export async function submitVendorApplication(_prev: FormState, formData: FormDa
         data,
       });
       if (count !== 1) throw new ApplicationConflict();
+      const { id: vendorId } = await tx.vendor.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      await acceptTerms(tx, vendorId);
     });
   } catch (error) {
     if (error instanceof ApplicationConflict || isUniqueViolation(error)) {
@@ -111,6 +116,22 @@ export async function submitVendorApplication(_prev: FormState, formData: FormDa
 }
 
 class ApplicationConflict extends Error {}
+
+/** Records the current version once; accepting it again keeps the first date. */
+async function acceptTerms(tx: Pick<typeof db, "sellerTermsAcceptance">, vendorId: string): Promise<void> {
+  await tx.sellerTermsAcceptance.createMany({ data: { vendorId, version: SELLER_TERMS_VERSION }, skipDuplicates: true });
+}
+
+/** Shop: accept the current seller terms (shops from before they existed, or after a new version). */
+export async function acceptSellerTerms(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole(["VENDOR"], "/vendor/terms");
+  if (!acceptsCurrentTerms(formData.get("sellerTerms"))) return { error: TERMS_ERROR };
+  const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true } });
+  if (!vendor) return { error: "No shop found for your account." };
+  await acceptTerms(db, vendor.id);
+  refresh();
+  return { ok: true };
+}
 
 /** Admin: PENDING → APPROVED and the applicant becomes a VENDOR, atomically. */
 export async function approveVendorApplication(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -159,6 +180,53 @@ export async function rejectVendorApplication(_prev: FormState, formData: FormDa
   if (!rejected) return { error: "Only pending applications can be rejected." };
   after(() => notifyVendorReviewed(parsed.data.vendorId));
   redirect("/admin/vendors");
+}
+
+/**
+ * Admin: APPROVED ↔ SUSPENDED with a reason, audited. While suspended the shop, its products and rentals are off the
+ * storefront and take no new orders or bookings (`visibleVendorWhere`); open orders, confirmed bookings, returns and
+ * money go on as usual.
+ */
+async function setSuspended(suspend: boolean, formData: FormData): Promise<FormState> {
+  const admin = await requireRole(["ADMIN"]);
+  const parsed = suspensionSchema.safeParse({ vendorId: formData.get("vendorId"), reason: formData.get("reason") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the reason." };
+  const { vendorId, reason } = parsed.data;
+
+  const changed = await db.$transaction(async (tx) => {
+    const { count } = await tx.vendor.updateMany({
+      where: { id: vendorId, status: suspend ? "APPROVED" : "SUSPENDED" },
+      data: suspend
+        ? { status: "SUSPENDED", suspendedAt: new Date(), suspensionReason: reason }
+        : { status: "APPROVED", suspendedAt: null, suspensionReason: null },
+    });
+    if (count !== 1) return false;
+    await recordAudit(tx, admin, suspend ? "vendor.suspend" : "vendor.restore", { type: "Vendor", id: vendorId }, reason);
+    return true;
+  });
+  if (!changed) return { error: suspend ? "Only approved shops can be suspended." : "This shop is not suspended." };
+  after(() => notifyVendorSuspension(vendorId));
+  refresh();
+  return { ok: true };
+}
+
+export async function suspendVendor(_prev: FormState, formData: FormData): Promise<FormState> {
+  return setSuspended(true, formData);
+}
+
+export async function restoreVendor(_prev: FormState, formData: FormData): Promise<FormState> {
+  return setSuspended(false, formData);
+}
+
+/** The signed-in vendor's public contact number; empty removes it. Also while suspended: customers still have open orders. */
+export async function saveContactPhone(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireRole(["VENDOR"], "/vendor/contact");
+  const parsed = contactPhoneSchema.safeParse(formData.get("contactPhone"));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the number." };
+  const { count } = await db.vendor.updateMany({ where: { userId: user.id }, data: { contactPhone: parsed.data } });
+  if (count !== 1) return { error: "No shop found for your account." };
+  refresh();
+  return { ok: true };
 }
 
 /**

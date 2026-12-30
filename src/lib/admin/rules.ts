@@ -2,6 +2,8 @@
 export const AUDIT_ACTIONS = {
   "vendor.approve": "Approved vendor",
   "vendor.reject": "Rejected vendor",
+  "vendor.suspend": "Suspended shop",
+  "vendor.restore": "Restored shop",
   "payment.verify": "Verified subscription payment",
   "payment.reject": "Rejected subscription payment",
   "plan.create": "Created plan",
@@ -12,6 +14,8 @@ export const AUDIT_ACTIONS = {
   "category.delete": "Deleted category",
   "product.hide": "Hid product",
   "product.unhide": "Unhid product",
+  "rental.hide": "Hid rental",
+  "rental.unhide": "Unhid rental",
   "order.markPaid": "Marked COD order paid",
   "order.cancelPart": "Cancelled shop order",
   "order.cash": "Recorded COD cash",
@@ -65,6 +69,8 @@ export function auditTargetHref(targetType: string, targetId: string, orderNumbe
       return orderNumber ? `/admin/orders/${orderNumber}` : null;
     case "Product":
       return `/admin/products?id=${targetId}`;
+    case "Rental":
+      return `/admin/rentals?id=${targetId}`;
     case "Review":
       return `/admin/reviews?id=${targetId}`;
     case "LostFoundPost":

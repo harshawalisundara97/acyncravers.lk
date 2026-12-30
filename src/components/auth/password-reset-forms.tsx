@@ -88,6 +88,7 @@ export function ResetPasswordForm() {
       <Button type="submit" size="lg" className="w-full shadow-glow-pink" disabled={pending}>
         {pending ? "Saving…" : "Save password"}
       </Button>
+      <p className="text-sm text-muted-foreground">You&apos;ll be signed out on your other devices.</p>
     </form>
   );
 }

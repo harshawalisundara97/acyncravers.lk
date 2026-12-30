@@ -22,7 +22,7 @@ export default function VendorPage() {
 
 async function Overview() {
   const user = await requireRole(["VENDOR"], "/vendor");
-  const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, shopName: true, deliveryFeeCents: true } });
+  const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, shopName: true, status: true, deliveryFeeCents: true, contactPhone: true } });
   if (!vendor) return <p className="mt-4 text-muted-foreground">Signed in as {user.email}. No shop found.</p>;
   const now = new Date();
   const [live, allowance, pendingOrders, newBookings, openReturns, cashToRecord] = await Promise.all([
@@ -41,11 +41,20 @@ async function Overview() {
       <p className="mt-4 text-muted-foreground">
         {vendor.shopName} · signed in as {user.email}
       </p>
-      {vendor.deliveryFeeCents === null && (
+      {vendor.deliveryFeeCents === null && vendor.status !== "SUSPENDED" && (
         <p className="mt-6 rounded-xl border border-neon-pink p-4 text-sm">
           Customers can&apos;t order from your shop until you{" "}
           <Link href="/vendor/delivery" className="text-neon-cyan hover:underline">
             set your delivery fee
+          </Link>
+          .
+        </p>
+      )}
+      {vendor.contactPhone === null && (
+        <p className="mt-6 rounded-xl border border-neon-cyan p-4 text-sm">
+          Customers can&apos;t message you about their orders until you{" "}
+          <Link href="/vendor/contact" className="text-neon-cyan hover:underline">
+            add a contact number
           </Link>
           .
         </p>
@@ -83,6 +92,9 @@ async function Overview() {
           </Link>
           <Link href="/vendor/delivery" className="text-neon-cyan hover:underline">
             Delivery fees →
+          </Link>
+          <Link href="/vendor/contact" className="text-neon-cyan hover:underline">
+            Contact number →
           </Link>
           <Link href="/vendor/coupons" className="text-neon-cyan hover:underline">
             Coupons →

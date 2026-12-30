@@ -9,6 +9,7 @@ const tx = {
   product: { updateMany: vi.fn() },
   review: { updateMany: vi.fn() },
   lostFoundPost: { updateMany: vi.fn() },
+  rentalItem: { updateMany: vi.fn() },
   order: { findUnique: vi.fn(), updateMany: vi.fn() },
   adminAuditLog: { create: vi.fn() },
 };
@@ -46,6 +47,8 @@ describe("admin-only", () => {
     () => actions.deleteCategory(undefined, form({ id: "c1" })),
     () => actions.hideProduct(undefined, form({ id: "p1", reason: "Counterfeit" })),
     () => actions.unhideProduct(undefined, form({ id: "p1" })),
+    () => actions.hideRental(undefined, form({ id: "n1", reason: "Unsafe wiring" })),
+    () => actions.unhideRental(undefined, form({ id: "n1" })),
     () => actions.hideReview(undefined, form({ id: "r1", reason: "Abusive language" })),
     () => actions.unhideReview(undefined, form({ id: "r1" })),
     () => actions.hideLostFoundPost(undefined, form({ id: "l1", reason: "Selling phones" })),
@@ -215,5 +218,27 @@ describe("Lost & Found moderation (T-39)", () => {
     expect(tx.adminAuditLog.create).toHaveBeenCalledWith(audited("lostFound.unhide", "l1", null));
     tx.lostFoundPost.updateMany.mockResolvedValueOnce({ count: 0 });
     expect((await actions.unhideLostFoundPost(undefined, form({ id: "l1" })))?.error).toMatch(/not hidden/);
+  });
+});
+
+describe("rental moderation", () => {
+  it("hides with a reason, once, and audits it", async () => {
+    tx.rentalItem.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(await actions.hideRental(undefined, form({ id: "n1", reason: "Unsafe wiring" }))).toEqual({ ok: true });
+    expect(tx.rentalItem.updateMany).toHaveBeenCalledWith({
+      where: { id: "n1", hiddenAt: null },
+      data: { hiddenAt: expect.any(Date), hiddenReason: "Unsafe wiring" },
+    });
+    expect(tx.adminAuditLog.create).toHaveBeenCalledWith(audited("rental.hide", "n1", "Unsafe wiring"));
+    expect((await actions.hideRental(undefined, form({ id: "n1", reason: "bad" })))?.error).toMatch(/reason/);
+    tx.rentalItem.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect((await actions.hideRental(undefined, form({ id: "n1", reason: "Unsafe wiring" })))?.error).toMatch(/already hidden/);
+    expect(tx.adminAuditLog.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("unhides a hidden rental", async () => {
+    tx.rentalItem.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(await actions.unhideRental(undefined, form({ id: "n1" }))).toEqual({ ok: true });
+    expect(tx.adminAuditLog.create).toHaveBeenCalledWith(audited("rental.unhide", "n1", null));
   });
 });

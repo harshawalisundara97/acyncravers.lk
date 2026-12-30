@@ -64,4 +64,10 @@ export const rejectApplicationSchema = z.object({
   reason: trimmed(5, 500, "A rejection reason"),
 });
 
+/** Suspend or restore a shop. */
+export const suspensionSchema = z.object({
+  vendorId: z.string().min(1),
+  reason: trimmed(5, 500, "A reason"),
+});
+
 export const vendorIdSchema = z.object({ vendorId: z.string().min(1) });

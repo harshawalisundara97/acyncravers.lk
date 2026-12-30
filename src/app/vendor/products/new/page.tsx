@@ -27,7 +27,7 @@ async function NewProduct() {
   const user = await requireRole(["VENDOR"], "/vendor/products/new");
   const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, status: true } });
   if (!vendor || vendor.status !== "APPROVED") {
-    return <p className="text-muted-foreground">Your vendor account is not approved, so you can&apos;t add products.</p>;
+    return <p className="text-muted-foreground">Your shop is not active, so you can&apos;t add products.</p>;
   }
   const blocked = limitError(await getProductAllowance(vendor.id, new Date()));
   if (blocked) {

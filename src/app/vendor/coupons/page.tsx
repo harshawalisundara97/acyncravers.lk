@@ -27,7 +27,7 @@ async function Coupons() {
   const user = await requireRole(["VENDOR"], "/vendor/coupons");
   const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, status: true } });
   if (vendor?.status !== "APPROVED") {
-    return <p className="mt-8 text-muted-foreground">Coupons are available once your shop is approved.</p>;
+    return <p className="mt-8 text-muted-foreground">Coupons are available while your shop is active.</p>;
   }
   const coupons = await db.coupon.findMany({
     where: { vendorId: vendor.id },
