@@ -43,7 +43,11 @@ export function CartView() {
           <Label htmlFor="cart-district">Deliver to</Label>
           <DistrictSelect id="cart-district" value={district ?? ""} onChange={setDeliveryDistrict} />
         </div>
-        <OrderTotals {...plan} />
+        {plan.problems.length > 0 ? (
+          <p className="text-sm text-muted-foreground">Fix the items listed above to see your total.</p>
+        ) : (
+          <OrderTotals {...plan} />
+        )}
         {plan.vendors.length > 1 && (
           <p className="text-xs text-muted-foreground">Your order is split between {plan.vendors.length} shops; each ships its items separately.</p>
         )}

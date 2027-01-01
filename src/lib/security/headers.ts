@@ -22,7 +22,7 @@ function fullPolicy(dev: boolean): string {
   ].join("; ");
 }
 
-export function securityHeaders({ dev }: { dev: boolean }): { key: string; value: string }[] {
+export function securityHeaders({ dev, publicSite = true }: { dev: boolean; publicSite?: boolean }): { key: string; value: string }[] {
   return [
     { key: "X-Frame-Options", value: "DENY" },
     { key: "X-Content-Type-Options", value: "nosniff" },
@@ -30,5 +30,6 @@ export function securityHeaders({ dev }: { dev: boolean }): { key: string; value
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
     { key: "Content-Security-Policy", value: ENFORCED },
     { key: "Content-Security-Policy-Report-Only", value: fullPolicy(dev) },
+    ...(publicSite ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]), // Preview copies stay out of search engines
   ];
 }

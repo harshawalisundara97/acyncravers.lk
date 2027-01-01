@@ -22,6 +22,8 @@ export const RATE_LIMITS = {
   couponIp: { max: 40, windowMs: 10 * MINUTE },
   /** Guest orders placed. */
   guestOrderIp: { max: 30, windowMs: 60 * MINUTE },
+  /** Image uploads signed for one account: room to add many products with 8 photos each. */
+  uploadUser: { max: 300, windowMs: 60 * MINUTE },
 } as const;
 
 export type RateRule = keyof typeof RATE_LIMITS;

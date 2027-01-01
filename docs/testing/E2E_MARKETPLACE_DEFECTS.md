@@ -1,7 +1,7 @@
 # Marketplace simulation: defects by priority
 
 Found on 29 December 2026 at commit `30f400b`. Test results are in [E2E_MARKETPLACE_SELLER_TO_CUSTOMER_SIMULATION.md](E2E_MARKETPLACE_SELLER_TO_CUSTOMER_SIMULATION.md).
-**Update, 29 December 2026:** defects 1–4 have been fixed in the working copy, and defect 6 with them. Nothing is committed or deployed. Defects 8 and 9 were found and fixed on 30 December. Defect 5 was fixed on 1 January 2027. Defect 7 is still open. The steps and causes below describe the code before the fixes.
+**Update, 29 December 2026:** defects 1–4 were fixed, and defect 6 with them. Defects 8 and 9 were found and fixed on 30 December. Defect 5 was fixed on 1 January 2027. Defect 7 was fixed on 1 January 2027. The steps and causes below describe the code before the fixes.
 
 | # | Priority | Defect | Before pilot? | Status |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@ Found on 29 December 2026 at commit `30f400b`. Test results are in [E2E_MARKETPL
 | 4 | High/Medium (privacy) | The next person on a shared browser sees the last customer's orders | Yes | Fixed, verified |
 | 5 | Medium | A refused shop application clears the typed fields | Advisable | Fixed 1 January 2027, verified |
 | 6 | Low/Medium | A refused product form resets category and visibility | No | Fixed, verified |
-| 7 | Low/Medium | Search needs the words in the exact order | No | Open |
+| 7 | Low/Medium | Search needs the words in the exact order | No | Fixed 1 January 2027, verified |
 | 8 | Low/Medium | After a lost answer, a corrected address is ignored without notice | Advisable | Fixed, verified |
 | 9 | Low | Order lists saved in browsers before fix 4 still work until they expire | Check before release | Fixed, verified |
 
@@ -101,7 +101,7 @@ Found on 29 December 2026 at commit `30f400b`. Test results are in [E2E_MARKETPL
 
 **Evidence:** check D-4b.
 **Cause:** `src/lib/storefront/catalog.ts` (line 78) looks for the whole search text as one phrase.
-**Suggested fix:** match each word separately.
+**Fixed:** each word is matched separately, in any order, and all of them are needed (`src/lib/search.ts`). Rentals and Lost & Found use it too. `tests/db/search.test.ts` and the end-to-end test cover it.
 
 ## 8. After a lost answer, a corrected address is ignored without notice (Low/Medium)
 

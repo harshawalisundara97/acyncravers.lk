@@ -61,7 +61,10 @@ export async function ProductBrowser({
         <FilterForm idPrefix="d" basePath={basePath} filters={linkFilters} fixed={fixed} options={options} />
       </aside>
 
-      <section aria-label="Products" className="min-w-0">
+      <section aria-labelledby="products-heading" className="min-w-0">
+        <h2 id="products-heading" className="sr-only">
+          Products
+        </h2>
         <p className="mb-4 text-sm text-muted-foreground" role="status">
           {total === 0 ? "No products found." : `${total} ${total === 1 ? "product" : "products"}`}
           {pages > 1 && ` · page ${Math.min(filters.page, pages)} of ${pages}`}

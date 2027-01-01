@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { VendorStatus } from "@/generated/prisma/enums";
 import { requireRole } from "@/lib/auth/guards";
+import { formatDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Vendor applications" };
@@ -60,7 +61,7 @@ async function VendorQueue({ searchParams }: { searchParams: PageProps<"/admin/v
               >
                 <span className="font-medium">{v.shopName}</span>
                 <span className="text-sm text-muted-foreground">
-                  {v.user.name ?? v.user.email} · {v.updatedAt.toLocaleDateString("en-LK")}
+                  {v.user.name ?? v.user.email} · {formatDate(v.updatedAt)}
                 </span>
               </Link>
             </li>

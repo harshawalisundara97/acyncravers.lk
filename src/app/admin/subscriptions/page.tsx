@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PaymentReview } from "@/components/subscriptions/payment-review";
 import { SubscriptionPaymentStatus } from "@/generated/prisma/enums";
 import { requireRole } from "@/lib/auth/guards";
+import { formatDate, formatDateTime } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatLkr } from "@/lib/subscriptions/rules";
 import { slipLink } from "@/lib/subscriptions/server";
@@ -93,21 +94,21 @@ async function Payments({ searchParams }: { searchParams: PageProps<"/admin/subs
                       </Link>
                     </p>
                     <p>
-                      {sub.plan.name} · {formatLkr(p.amountCents)} · submitted {p.createdAt.toLocaleString("en-LK")}
+                      {sub.plan.name} · {formatLkr(p.amountCents)} · submitted {formatDateTime(p.createdAt)}
                     </p>
                     <p className="text-muted-foreground">
                       Subscription {sub.status.toLowerCase()}
-                      {sub.currentPeriodEnd && ` · paid until ${sub.currentPeriodEnd.toLocaleDateString("en-LK")}`}
+                      {sub.currentPeriodEnd && ` · paid until ${formatDate(sub.currentPeriodEnd)}`}
                     </p>
                     {p.periodEnd && (
                       <p className="text-muted-foreground">
-                        Covers {p.periodStart?.toLocaleDateString("en-LK")} – {p.periodEnd.toLocaleDateString("en-LK")}
+                        Covers {p.periodStart && formatDate(p.periodStart)} – {formatDate(p.periodEnd)}
                       </p>
                     )}
                     {p.rejectionReason && <p className="text-destructive">Rejected: {p.rejectionReason}</p>}
                     {p.verifiedBy && (
                       <p className="text-xs text-muted-foreground">
-                        Reviewed by {p.verifiedBy.email} {p.verifiedAt?.toLocaleString("en-LK")}
+                        Reviewed by {p.verifiedBy.email} {p.verifiedAt && formatDateTime(p.verifiedAt)}
                       </p>
                     )}
                     {p.status === "PENDING" && <PaymentReview paymentId={p.id} />}

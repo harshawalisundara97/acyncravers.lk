@@ -1,7 +1,27 @@
 # acyncravers.lk — Progress
 
 > Current state only — not a diary. One line per item; detail lives in the plan or Git.
-> **Last updated:** 2027-01-01 · **Branch:** `main`
+> **Last updated:** 2027-01-01 · **Base:** `main` at `b799fa8`
+
+## Handover (2027-01-01): start here
+**Not ready for Production.** Read [HANDOVER.md](HANDOVER.md) first, then the [remediation report](docs/testing/PRODUCTION_REMEDIATION_REPORT.md): fixes, test results and the P0–P3 list.
+
+**Git**
+- [PR 2](https://github.com/harshawalisundara97/acyncravers.lk/pull/2) is merged (`b799fa8`). Merging or pushing does not deploy by itself.
+- Do not push the local branch `fix/T-24-T-33-launch-hardening` until the owner says so.
+- `docs/product-research/` stays out of Git until the owner decides about it.
+
+**State**
+- Checks pass locally: lint, types, unit 813, database 65, build, browser test 1 of 1.
+- Marketplace defects 1–9 are fixed in code.
+- **Not tested:** real image uploads, SMS, email, PayHere, migrations on Neon, real phones, Safari, Firefox, load, Production. Details: [simulation](docs/testing/E2E_MARKETPLACE_SELLER_TO_CUSTOMER_SIMULATION.md), [defects](docs/testing/E2E_MARKETPLACE_DEFECTS.md).
+
+**Next, in this order**
+1. Owner, now: item P0-1 in the local findings file (`docs/testing/PRODUCTION_SECURITY_FINDINGS.local.md`, never commit it).
+2. Owner: start business registration, lawyer, domain, Notify.lk, Cloudinary and Resend.
+3. Create the Preview database, then release to Production, step by step with approval: [DATABASE_RELEASE_PLAN.md](docs/DATABASE_RELEASE_PLAN.md).
+
+Local `acyncravers` database: 4 migrations missing (`session_version`, `suspend_shop_hide_rental`, `vendor_contact_phone`, `seller_terms_acceptance`); run `npx prisma migrate deploy` before using the app locally.
 
 ## Status
 T-01–T-03 done: themed Next.js 16 app, Prisma 7 Phase 1 schema + seed, Auth.js email/password (+ Google when configured) with server-side role guards. T-04 image upload built, real upload unverified (no Cloudinary keys). T-05 vendor application + admin review built; browser end-to-end unverified (same keys). T-06 plans + bank-slip subscriptions + expiry built; real slip upload unverified (same keys). T-08 vendor product CRUD (variants, images, plan limit) built; real image upload unverified (same keys). T-09 storefront (home rows, `/shop` search + filters, category, vendor shop and product pages, SEO metadata) done. T-10 cart + COD checkout (guest or signed-in, per-vendor split, transactional stock decrement, confirmation page) done. T-12 vendor order handling (`/vendor/orders`: confirm / ship with courier + tracking / deliver / cancel with stock restore) + customer tracking (`/orders`, guest lookup by order no. + phone) done. T-13 SMS (Notify.lk) + email (Resend) notifications for order placed, shipped, vendor approved/rejected, subscription due/expired done in test mode (messages logged; live sending needs accounts). T-14 admin panel (dashboard, categories, product hide, orders + COD mark-paid, users, audit log of every admin action) done. T-16 reviews & ratings (verified buyers, product + shop averages, admin hide) done. T-17 wishlist (save/remove on the product page, `/wishlist`) done. Nothing committed yet.
@@ -30,7 +50,7 @@ Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/P
 - Demo shops (branch `demo-shops-prep`): `Vendor.isDemo` (browsable, never purchasable) + 3 demo shops / 30 products prepared and verified locally; report approved 2026-12-21. Production import not run — needs Cloudinary keys, merge + deploy, `vendor_is_demo` migration, then approval of the Production dry-run (docs/DEMO_SHOPS_AND_PRODUCTS_REPORT.md).
 - Partial: T-04, T-05, T-06, T-08, T-20, T-22 partial (awaiting Cloudinary keys), T-07 + T-11 + T-21 partial (awaiting PayHere sandbox keys), awaiting review/commit
 
-- T-24 security headers, T-33 upload limits, error pages and defect 5 (shop application keeps typed fields) built 2027-01-01 on branch `fix/T-24-T-33-launch-hardening`: not merged or deployed.
+- T-24 security headers, T-33 upload limits, error pages and defect 5 (shop application keeps typed fields) built 2027-01-01, merged into `main` (PR 2).
 
 ## Completed
 - Planning + workflow docs — uncommitted

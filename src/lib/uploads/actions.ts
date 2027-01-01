@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth/guards";
+import { takeAttempt } from "@/lib/rate-limit/server";
 import { createSignedUpload, getCloudinaryConfig, type SignedUpload } from "./cloudinary";
 import { canUploadTo, signUploadSchema, type UploadFolder } from "./limits";
 
@@ -23,5 +24,7 @@ export async function signImageUpload(input: {
   if (!canUploadTo(parsed.data.folder, user.role)) return { ok: false, error: "Your account can't upload images here." };
   const config = getCloudinaryConfig();
   if (!config) return { ok: false, error: "Image uploads are not configured yet." };
+  const attempt = await takeAttempt([["uploadUser", user.id]]);
+  if (!attempt.allowed) return { ok: false, error: "Too many uploads. Try again later." };
   return { ok: true, upload: createSignedUpload(config, parsed.data.folder, user.id) };
 }

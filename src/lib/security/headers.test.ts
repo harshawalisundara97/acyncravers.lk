@@ -35,6 +35,12 @@ describe("securityHeaders (T-24)", () => {
     expect(directive(csp, "form-action")).toEqual(expect.arrayContaining(["'self'", "https://sandbox.payhere.lk", "https://www.payhere.lk"]));
   });
 
+  it("keeps every copy but the live site out of search engines", () => {
+    const robots = (publicSite: boolean) => securityHeaders({ dev: false, publicSite }).find((h) => h.key === "X-Robots-Tag")?.value;
+    expect(robots(false)).toBe("noindex, nofollow");
+    expect(robots(true)).toBeUndefined();
+  });
+
   it("allows eval in development only", () => {
     expect(headers(true)["Content-Security-Policy-Report-Only"]).toContain("'unsafe-eval'");
     expect(headers(false)["Content-Security-Policy-Report-Only"]).not.toContain("'unsafe-eval'");

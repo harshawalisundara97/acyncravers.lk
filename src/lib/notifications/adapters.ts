@@ -2,7 +2,8 @@ import type { Email, Sms } from "./messages";
 
 /**
  * Notify.lk SMS + Resend email adapters. Nothing leaves the server unless
- * NOTIFICATIONS_MODE=live; otherwise (test mode, the default) messages are only logged.
+ * NOTIFICATIONS_MODE=live; otherwise (test mode, the default) messages are only logged. On the live site
+ * even that log leaves out who the message was for and what it said: they are real customers.
  */
 
 export type Mode = "live" | "test";
@@ -11,6 +12,8 @@ export type Fetch = typeof fetch;
 export function notificationMode(env: string | undefined = process.env.NOTIFICATIONS_MODE): Mode {
   return env === "live" ? "live" : "test";
 }
+
+const onLiveSite = () => process.env.VERCEL_ENV === "production";
 
 export class NotConfiguredError extends Error {}
 
@@ -26,7 +29,7 @@ export function notifyLkNumber(phone: string): string {
 export async function sendSms(sms: Sms, { mode = notificationMode(), fetchImpl = fetch }: { mode?: Mode; fetchImpl?: Fetch } = {}) {
   const to = notifyLkNumber(sms.to);
   if (mode === "test") {
-    console.info(`[notifications:test] SMS to ${sms.to}: ${sms.text}`);
+    console.info(onLiveSite() ? "[notifications:test] SMS not sent: NOTIFICATIONS_MODE is not live" : `[notifications:test] SMS to ${sms.to}: ${sms.text}`);
     return;
   }
   const userId = process.env.NOTIFY_LK_USER_ID;
@@ -58,7 +61,7 @@ export function textToHtml(text: string): string {
 
 export async function sendEmail(email: Email, { mode = notificationMode(), fetchImpl = fetch }: { mode?: Mode; fetchImpl?: Fetch } = {}) {
   if (mode === "test") {
-    console.info(`[notifications:test] Email to ${email.to}: ${email.subject}\n${email.text}`);
+    console.info(onLiveSite() ? "[notifications:test] Email not sent: NOTIFICATIONS_MODE is not live" : `[notifications:test] Email to ${email.to}: ${email.subject}\n${email.text}`);
     return;
   }
   const apiKey = process.env.RESEND_API_KEY;

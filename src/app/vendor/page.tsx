@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/guards";
+import { formatDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { vendorVisibleOrderWhere } from "@/lib/orders/rules";
 import { getLiveSubscription, getProductAllowance } from "@/lib/subscriptions/server";
@@ -62,7 +63,7 @@ async function Overview() {
       <section className="mt-8 rounded-xl border border-border bg-card p-6" role="status">
         <h2 className="font-heading text-lg font-semibold">
           {live?.currentPeriodEnd
-            ? `${live.plan.name} plan · paid until ${live.currentPeriodEnd.toLocaleDateString("en-LK")}`
+            ? `${live.plan.name} plan · paid until ${formatDate(live.currentPeriodEnd)}`
             : "No active plan — your shop is hidden"}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">

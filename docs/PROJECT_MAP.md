@@ -12,6 +12,8 @@
 | `src/lib/` | Shared helpers (`utils.ts` re-exports `cn`; `db.ts` Prisma client singleton) |
 | `src/lib/auth/` | Auth helpers: `roles.ts` (protected prefixes, access check, safe callback URL), `guards.ts` (`requireRole`, server-only), `actions.ts` (sign in/up/out server actions), `schemas.ts` (Zod), `password.ts` (bcrypt), `credentials.ts` (password check + sign-in limit), `password-reset.ts` (server-only: reset links, T-27) |
 | `src/lib/rate-limit/` | Attempt limits (T-25): `rules.ts` (pure: limits, visitor address, hashed key), `server.ts` (`takeAttempt`, `clearAttempts`, daily purge) |
+| `src/lib/search.ts`, `src/lib/dates.ts`, `src/lib/seo.ts` | Shared pure helpers: every search word must match; dates in Sri Lanka time; which copy of the site search engines may list |
+| `src/app/robots.ts`, `src/app/sitemap.ts` | `/robots.txt` and `/sitemap.xml` (paths from `listSitemapPaths` in `src/lib/storefront/queries.ts`) |
 | `src/components/auth/` | Sign-in / sign-up form (client) |
 | `src/lib/uploads/` | Image uploads: `limits.ts` (types/size/folders, who may use each folder, Zod), `cloudinary.ts` (server-only signer, `verifyUploadSignature`, `isOwnUpload`), `stored-size.ts` (server-only `hasOversizedUpload`: real size, checked on save), `actions.ts` (`signImageUpload` server action) |
 | `src/lib/security/` | `headers.ts`: security headers and content policy for every response, used by `next.config.ts` |

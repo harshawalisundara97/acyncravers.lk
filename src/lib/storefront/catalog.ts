@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { matchEveryWord } from "@/lib/search";
 import { visibleProductWhere, visibleVendorWhere } from "@/lib/subscriptions/rules";
 
 /** Products per storefront page. */
@@ -75,8 +76,7 @@ export function parseStorefrontFilters(raw: RawParams): StorefrontFilters {
 export function productListWhere(filters: StorefrontFilters, now: Date) {
   const and: object[] = [];
   if (filters.q) {
-    const contains = { contains: filters.q, mode: "insensitive" as const };
-    and.push({ OR: [{ name: contains }, { description: contains }, { vendor: { shopName: contains } }] });
+    and.push(...matchEveryWord<object>(filters.q, (contains) => [{ name: contains }, { description: contains }, { vendor: { shopName: contains } }]));
   }
   if (filters.category) {
     and.push({ category: { OR: [{ slug: filters.category }, { parent: { slug: filters.category } }] } });

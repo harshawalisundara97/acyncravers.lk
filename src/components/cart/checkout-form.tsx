@@ -272,7 +272,11 @@ export function CheckoutForm({
             </p>
           )}
         </div>
-        <OrderTotals {...plan} couponCode={plan.coupon?.code} />
+        {plan.problems.length > 0 ? (
+          <p className="text-sm text-muted-foreground">Fix the items listed above to see your total.</p>
+        ) : (
+          <OrderTotals {...plan} couponCode={plan.coupon?.code} />
+        )}
         {submitError && problems.length === 0 && submitError !== couponError && (
           <p role="alert" className="text-sm text-destructive">
             {submitError}

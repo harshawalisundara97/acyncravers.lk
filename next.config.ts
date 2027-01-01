@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { isPublicSite } from "./src/lib/seo";
 import { securityHeaders } from "./src/lib/security/headers";
 
 const nextConfig: NextConfig = {
@@ -12,7 +13,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com", pathname: "/**" }],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders({ dev: process.env.NODE_ENV === "development" }) }];
+    return [{ source: "/:path*", headers: securityHeaders({ dev: process.env.NODE_ENV === "development", publicSite: isPublicSite() }) }];
   },
   turbopack: {
     rules: {

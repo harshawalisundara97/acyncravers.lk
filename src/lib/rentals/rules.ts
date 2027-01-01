@@ -1,3 +1,4 @@
+import { matchEveryWord } from "@/lib/search";
 import { visibleVendorWhere } from "@/lib/subscriptions/rules";
 import { slugify } from "@/lib/vendors/application";
 
@@ -35,8 +36,7 @@ export function parseRentalFilters(raw: Record<string, string | string[] | undef
 export function rentalListWhere(filters: RentalFilters, now: Date) {
   const where = visibleRentalWhere(now);
   if (!filters.q) return where;
-  const contains = { contains: filters.q, mode: "insensitive" as const };
-  return { ...where, OR: [{ name: contains }, { description: contains }, { vendor: { shopName: contains } }] };
+  return { ...where, AND: matchEveryWord<object>(filters.q, (contains) => [{ name: contains }, { description: contains }, { vendor: { shopName: contains } }]) };
 }
 
 /** A visible rental by shop + rental slug. */

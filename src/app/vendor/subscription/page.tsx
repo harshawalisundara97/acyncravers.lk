@@ -7,6 +7,7 @@ import { PayhereCheckoutForm } from "@/components/subscriptions/payhere-checkout
 import { getCardCheckoutConfig } from "@/lib/payhere/config";
 import { isAutoRenewing } from "@/lib/subscriptions/payhere";
 import { requireRole } from "@/lib/auth/guards";
+import { formatDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatLkr, GRACE_DAYS, graceEnd, isSubscriptionLive } from "@/lib/subscriptions/rules";
 import { platformBankDetails } from "@/lib/subscriptions/server";
@@ -103,10 +104,8 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {inGrace
-                ? `Your period ended ${live.currentPeriodEnd.toLocaleDateString("en-LK")}. Your shop is hidden after ${graceEnd(
-                    live.currentPeriodEnd,
-                  ).toLocaleDateString("en-LK")} unless you renew.`
-                : `Paid until ${live.currentPeriodEnd.toLocaleDateString("en-LK")}. Up to ${live.plan.maxProducts} products.`}
+                ? `Your period ended ${formatDate(live.currentPeriodEnd)}. Your shop is hidden after ${formatDate(graceEnd(live.currentPeriodEnd))} unless you renew.`
+                : `Paid until ${formatDate(live.currentPeriodEnd)}. Up to ${live.plan.maxProducts} products.`}
             </p>
             <p className="mt-2 text-sm">
               {autoRenew
@@ -115,7 +114,7 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
                   ? "Auto-renew is off — renew before the period ends to keep your shop public."
                   : "Paid by bank transfer."}
             </p>
-            {autoRenew && <CancelAutoRenewButton paidUntil={live.currentPeriodEnd.toLocaleDateString("en-LK")} />}
+            {autoRenew && <CancelAutoRenewButton paidUntil={formatDate(live.currentPeriodEnd)} />}
           </>
         ) : (
           <>
@@ -188,7 +187,7 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
             {payments.map((p) => (
               <li key={p.id} className="flex flex-col gap-1 p-4 text-sm sm:flex-row sm:justify-between">
                 <span>
-                  {p.subscription.plan.name} · {formatLkr(p.amountCents)} · {p.createdAt.toLocaleDateString("en-LK")}
+                  {p.subscription.plan.name} · {formatLkr(p.amountCents)} · {formatDate(p.createdAt)}
                   {p.payhereRef && (
                     <span className="block text-muted-foreground">Card · PayHere ref {p.payhereRef}</span>
                   )}
@@ -196,7 +195,7 @@ async function Subscription({ searchParams }: { searchParams: PageProps<"/vendor
                 </span>
                 <span className={paymentTone[p.status]}>
                   {p.status.charAt(0) + p.status.slice(1).toLowerCase()}
-                  {p.periodEnd && ` · until ${p.periodEnd.toLocaleDateString("en-LK")}`}
+                  {p.periodEnd && ` · until ${formatDate(p.periodEnd)}`}
                 </span>
               </li>
             ))}

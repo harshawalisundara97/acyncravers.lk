@@ -44,6 +44,16 @@ describe("sendSms", () => {
     expect(console.info).toHaveBeenCalledWith(expect.stringContaining("SMS to +94771234567: Hello"));
   });
 
+  it("keeps customers' details out of the live site's log", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    await sendSms(sms, { mode: "test", fetchImpl: okFetch() });
+    await sendEmail(email, { mode: "test", fetchImpl: okFetch() });
+    const logged = vi.mocked(console.info).mock.calls.flat().join("\n");
+    expect(logged).toContain("SMS not sent");
+    expect(logged).toContain("Email not sent");
+    for (const secret of [sms.to, sms.text, email.to, email.subject, "Line 1"]) expect(logged).not.toContain(secret);
+  });
+
   it("POSTs to Notify.lk in live mode (key in the body, not the URL)", async () => {
     const fetchImpl = okFetch();
     await sendSms(sms, { mode: "live", fetchImpl });

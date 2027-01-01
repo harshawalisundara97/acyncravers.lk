@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { VendorApplicationForm } from "@/components/vendors/vendor-application-form";
 import { getCurrentUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
+import { requestNow } from "@/lib/storefront/queries";
+import { liveSubscriptionWhere } from "@/lib/subscriptions/rules";
 import { openVendorDashboard } from "@/lib/vendors/actions";
 
 export const metadata: Metadata = { title: "Sell with us" };
@@ -67,12 +69,13 @@ async function ApplicationStatus() {
           </p>
         </Notice>
       );
-    case "APPROVED":
+    case "APPROVED": {
+      const hasPlan = (await db.subscription.count({ where: { vendorId: vendor.id, ...liveSubscriptionWhere(await requestNow()) } })) > 0;
       return (
         <Notice tone="ok" title="You're approved!">
           <p>
-            <strong className="text-foreground">{vendor.shopName}</strong> is ready. Next, choose a plan to start
-            selling.
+            <strong className="text-foreground">{vendor.shopName}</strong>{" "}
+            {hasPlan ? "has an active plan. Manage your products and orders in your shop." : "is ready. Next, choose a plan to start selling."}
           </p>
           <form action={openVendorDashboard}>
             <Button type="submit" className="shadow-glow-pink">
@@ -81,6 +84,7 @@ async function ApplicationStatus() {
           </form>
         </Notice>
       );
+    }
     case "SUSPENDED":
       return (
         <Notice tone="warn" title="Your shop is suspended">

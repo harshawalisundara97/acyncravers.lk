@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/guards", () => ({ requireUser: vi.fn() }));
+vi.mock("@/lib/rate-limit/server", () => ({ takeAttempt: vi.fn() }));
 
 const { requireUser } = await import("@/lib/auth/guards");
+const { takeAttempt } = await import("@/lib/rate-limit/server");
 const { signImageUpload } = await import("./actions");
 
 const mockRequireUser = vi.mocked(requireUser);
@@ -13,6 +15,7 @@ describe("signImageUpload", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequireUser.mockResolvedValue({ id: "u1", name: null, email: "u@x.lk", role: "VENDOR" });
+    vi.mocked(takeAttempt).mockResolvedValue({ allowed: true, giveBack: async () => {} });
     vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
     vi.stubEnv("CLOUDINARY_API_KEY", "123");
     vi.stubEnv("CLOUDINARY_API_SECRET", "abcd");
@@ -28,6 +31,13 @@ describe("signImageUpload", () => {
     const result = await signImageUpload(ok);
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.upload.fields.folder).toBe("acyncravers/products/u1");
+  });
+
+  it("counts uploads per account and refuses past the limit", async () => {
+    await signImageUpload(ok);
+    expect(takeAttempt).toHaveBeenCalledWith([["uploadUser", "u1"]]);
+    vi.mocked(takeAttempt).mockResolvedValue({ allowed: false, giveBack: async () => {} });
+    expect(await signImageUpload(ok)).toEqual({ ok: false, error: "Too many uploads. Try again later." });
   });
 
   it("rejects oversize files", async () => {

@@ -6,6 +6,7 @@ import { SuspensionControls } from "@/components/admin/suspension-controls";
 import { ReviewActions } from "@/components/vendors/review-actions";
 import { requireRole } from "@/lib/auth/guards";
 import { auditLabel } from "@/lib/admin/rules";
+import { formatDateTime } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatOrderDate } from "@/lib/orders/rules";
 import { SELLER_TERMS_VERSION } from "@/lib/policies/rules";
@@ -62,7 +63,7 @@ async function VendorReview({ params }: { params: PageProps<"/admin/vendors/[id]
       <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight">{vendor.shopName}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Status: <span className="text-foreground">{vendor.status}</span> · updated{" "}
-        {vendor.updatedAt.toLocaleString("en-LK")}
+        {formatDateTime(vendor.updatedAt)}
       </p>
 
       <dl className="mt-8 divide-y divide-border">

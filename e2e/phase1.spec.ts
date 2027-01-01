@@ -144,6 +144,11 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await guest.goto(`/shop?q=${encodeURIComponent(PRODUCT)}`);
     await guest.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
     await expect(guest.getByText("This shop hasn't set its delivery fee yet")).toBeVisible();
+    // The words of a search match in any order, and all of them are needed.
+    await guest.goto(`/shop?q=${encodeURIComponent("stick neon")}`);
+    await expect(guest.getByRole("link", { name: new RegExp(PRODUCT) })).toBeVisible();
+    await guest.goto(`/shop?q=${encodeURIComponent("stick umbrella")}`);
+    await expect(guest.getByText("No products found.")).toBeVisible();
 
     await vendor.goto("/vendor");
     await vendor.getByRole("link", { name: "set your delivery fee" }).click();
@@ -369,6 +374,15 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await signIn(shared, VENDOR.email, VENDOR.password, "/shop");
     await cannotSee();
     await shared.context().close();
+  });
+
+  await test.step("search engines are kept off a copy that isn't the live site", async () => {
+    const robots = await guest.request.get("/robots.txt");
+    expect(await robots.text()).toContain("Disallow: /");
+    expect(robots.headers()["x-robots-tag"]).toContain("noindex");
+    const sitemap = await (await guest.request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("/shop/e2e-glow-shop/");
+    expect(sitemap).not.toContain("/orders");
   });
 
   await test.step("screens fit a phone", async () => {

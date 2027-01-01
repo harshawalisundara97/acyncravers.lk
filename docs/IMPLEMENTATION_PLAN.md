@@ -35,16 +35,16 @@
 | T-26 | At most 3 open guest cash orders per phone | T-25 | S | ☑ on branch, awaiting review |
 | T-39 | Lost & Found | T-13, T-14, T-22 | M | ◐ merged into `main` (real photo upload unverified) |
 | T-23 | CI: GitHub Actions (lint, typecheck, vitest, build) | — | S | ☑ on `main` |
-| T-24 | Security headers + CSP | owner D4 | S | ☐ |
+| T-24 | Security headers + CSP | owner D4 | S | ◐ on `main` (content policy report-only; PayHere and real upload unverified) |
 | T-27 | Password reset | T-25 | M | ☑ on `main` |
 | T-28 | Email verification | T-27, owner D3 | M | ☐ |
 | T-29 | Mobile header (360 px menu, 768 px overflow) | — | S | ☑ on `main` |
 | T-30 | Home CLS + self-hosted hero image | owner D6 | S | ☐ |
-| T-31 | SEO: robots, sitemap, noindex off-production, soft 404 | — | M | ☐ |
+| T-31 | SEO: robots, sitemap, noindex off-production, soft 404 | — | M | ◐ built 2027-01-01 (soft 404 left) |
 | T-32 | Booking/review cascade rules (migration) | owner D5 | M | ☐ |
-| T-33 | Upload signing scoped by role/folder + byte limit | — | S | ☐ |
-| T-34 | UX polish: cart summary, dates, vendor copy, sign-in redirect | — | S | ☐ |
-| T-35 | Accessibility: skip link + heading order | — | S | ☐ |
+| T-33 | Upload signing scoped by role/folder + byte limit | — | S | ◐ on `main` (real Cloudinary unverified) |
+| T-34 | UX polish: cart summary, dates, vendor copy, sign-in redirect | — | S | ◐ built 2027-01-01 (sign-in redirect left) |
+| T-35 | Accessibility: skip link + heading order | — | S | ◐ built 2027-01-01 |
 | T-36 | Docs refresh (CLAUDE.md, PROGRESS.md, LAUNCH_CHECKLIST.md) | owner O-1, O-2 | S | ☐ |
 | MP-03 | Suspend a shop, hide a rental | — | M | ☑ on `main` |
 | MP-02 | Shop contact buttons and Help page | — | S | ☑ on `main`; needs `HELP_WHATSAPP` / `HELP_EMAIL` |
@@ -303,7 +303,7 @@ T-29 is built: see its entry above.
 - **Scope:** in — `src/app/robots.ts`, `src/app/sitemap.ts`, noindex when `VERCEL_ENV` isn't production, soft-404 investigation (P2, DEF-015, DEF-016, DEF-008 code part). out — JSON-LD additions.
 - **Completion criteria:** SHOP-017 passes; Preview noindex + `Disallow: /`; SHOP-015 passes or is documented as WON'T FIX with evidence.
 - **Verification:** `npm test`, lint, typecheck, build; `curl` the routes.
-- **Status:** ☐
+- **Status:** ◐ robots, sitemap and noindex built 2027-01-01 (`src/lib/seo.ts`). Left: missing pages still answer 200 (with `noindex`), because pages stream.
 
 ### T-32 — Booking/review cascade rules
 - **Scope:** in — `RentalBooking`/`Review` relations to Restrict or SetNull + snapshots, migration (P2, DEF-012). out — account/shop delete UI.
@@ -321,13 +321,13 @@ T-29 is built: see its entry above.
 - **Scope:** in — cart summary while problems exist + dropped-line notice (DEF-019), one Sri Lanka date formatter (DEF-020), live-vendor copy on `/become-a-vendor` (DEF-021), redirect signed-in users from sign-in/up (DEF-017) (P3). out — other copy changes.
 - **Completion criteria:** CART-009, VEN-005 ("31 Dec 2026"), VEN-006, AUTH-008 pass; CART-008/CHK-003 still block checkout.
 - **Verification:** `npm test`, lint, typecheck, build; browser check.
-- **Status:** ☐
+- **Status:** ◐ cart total, dates (`src/lib/dates.ts`) and shop copy built 2027-01-01. Left: signed-in people can still open the sign-in page (DEF-017).
 
 ### T-35 — Accessibility: skip link + heading order
 - **Scope:** in — skip link to `<main id="main">`, h2 above product grids (P3, DEF-022). out — contrast audit (O-5).
 - **Completion criteria:** A11Y-004, A11Y-005 pass; focus ring visible on the skip link.
 - **Verification:** `npm test`, lint, typecheck, build; keyboard check on the audit's 9 pages.
-- **Status:** ☐
+- **Status:** ◐ built 2027-01-01.
 
 ### T-36 — Docs refresh
 - **Scope:** in — CLAUDE.md, PROGRESS.md, LAUNCH_CHECKLIST.md reflect the live deploy, commits and env state (names only) (P3, DEF-018; recommended early). out — new docs.

@@ -13,7 +13,7 @@ import {
   type RentalFilters,
 } from "@/lib/rentals/rules";
 import { PRODUCT_REVIEWS_SHOWN, ratingSummary, visibleReviewWhere, type RatingSummary } from "@/lib/reviews/rules";
-import { liveSubscriptionWhere, visibleProductWhere, visibleVendorWhere } from "@/lib/subscriptions/rules";
+import { liveSubscriptionWhere, purchasableProductWhere, visibleProductWhere, visibleVendorWhere } from "@/lib/subscriptions/rules";
 import { MAX_WISHLIST_ITEMS, wishlistEntries } from "@/lib/wishlist/rules";
 import {
   PAGE_SIZE,
@@ -182,6 +182,39 @@ export const getVisibleProduct = cache(async (vendorSlug: string, productSlug: s
 );
 
 export type ProductPageData = NonNullable<Awaited<ReturnType<typeof getVisibleProduct>>>;
+
+/** Sitemap entries per kind; the format allows 50,000 addresses in all. */
+const SITEMAP_MAX = 10_000;
+
+/** Every public page with its own address, except demo shops: they sell nothing (T-31). */
+export async function listSitemapPaths(now: Date): Promise<{ path: string; updatedAt?: Date }[]> {
+  const shop = { ...visibleVendorWhere(now), isDemo: false };
+  const rental = visibleRentalWhere(now);
+  const [categories, vendors, products, rentals, events] = await Promise.all([
+    getCategories(),
+    db.vendor.findMany({ where: shop, take: SITEMAP_MAX, select: { slug: true } }),
+    db.product.findMany({
+      where: purchasableProductWhere(now),
+      orderBy: { updatedAt: "desc" },
+      take: SITEMAP_MAX,
+      select: { slug: true, updatedAt: true, vendor: { select: { slug: true } } },
+    }),
+    db.rentalItem.findMany({
+      where: { ...rental, vendor: { ...rental.vendor, isDemo: false } },
+      orderBy: { updatedAt: "desc" },
+      take: SITEMAP_MAX,
+      select: { slug: true, updatedAt: true, vendor: { select: { slug: true } } },
+    }),
+    db.event.findMany({ where: visibleEventWhere(), orderBy: { startsAt: "desc" }, take: SITEMAP_MAX, select: { slug: true } }),
+  ]);
+  return [
+    ...categories.map((c) => ({ path: `/categories/${c.slug}` })),
+    ...vendors.map((v) => ({ path: `/shop/${v.slug}` })),
+    ...products.map((p) => ({ path: `/shop/${p.vendor.slug}/${p.slug}`, updatedAt: p.updatedAt })),
+    ...rentals.map((r) => ({ path: `/rentals/${r.vendor.slug}/${r.slug}`, updatedAt: r.updatedAt })),
+    ...events.map((e) => ({ path: `/events/${e.slug}` })),
+  ];
+}
 
 // ---------- Reviews (T-16) ----------
 // Callers pass ids of a product/vendor already loaded through the visibility filters above;

@@ -1,3 +1,4 @@
+import { matchEveryWord } from "@/lib/search";
 import type { Prisma } from "@/generated/prisma/client";
 import type { LostFoundCategory, LostFoundKind, LostFoundPostStatus, LostFoundReplyStatus } from "@/generated/prisma/enums";
 import { addDays, sriLankaToday } from "@/lib/bookings/rules";
@@ -176,13 +177,19 @@ export function listedPostWhere(now: Date) {
 }
 
 export function postListWhere(filters: PostFilters, now: Date): Prisma.LostFoundPostWhereInput {
-  const contains = { contains: filters.q, mode: "insensitive" as const };
   return {
     ...listedPostWhere(now),
     ...(filters.kind && { kind: filters.kind }),
     ...(filters.category && { category: filters.category }),
     ...(filters.event && { eventName: filters.event }),
-    ...(filters.q && { OR: [{ title: contains }, { description: contains }, { eventName: contains }, { spot: contains }] }),
+    ...(filters.q && {
+      AND: matchEveryWord<Prisma.LostFoundPostWhereInput>(filters.q, (contains) => [
+        { title: contains },
+        { description: contains },
+        { eventName: contains },
+        { spot: contains },
+      ]),
+    }),
   };
 }
 

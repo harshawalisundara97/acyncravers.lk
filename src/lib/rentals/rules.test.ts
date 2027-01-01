@@ -36,10 +36,14 @@ describe("rentalListWhere", () => {
   it("adds a case-insensitive search on name, description and shop", () => {
     const where = rentalListWhere({ q: "LED", page: 1 }, now);
     expect(where).toMatchObject(visibleRentalWhere(now));
-    expect(where).toHaveProperty("OR", [
-      { name: { contains: "LED", mode: "insensitive" } },
-      { description: { contains: "LED", mode: "insensitive" } },
-      { vendor: { shopName: { contains: "LED", mode: "insensitive" } } },
+    expect(where).toHaveProperty("AND", [
+      {
+        OR: [
+          { name: { contains: "LED", mode: "insensitive" } },
+          { description: { contains: "LED", mode: "insensitive" } },
+          { vendor: { shopName: { contains: "LED", mode: "insensitive" } } },
+        ],
+      },
     ]);
   });
 });
