@@ -1,16 +1,19 @@
 name: CI
 
+# All work happens on main. Changes to documents alone don't need the full run;
+# start it by hand (Actions > CI > Run workflow) when such a commit will be deployed.
 on:
   push:
     branches: [main]
-  pull_request:
+    paths-ignore: ["**.md", "docs/**", ".claude/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 # Test-only values. Never put a real key here: this repository is public.
 env:
@@ -62,6 +65,11 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: npm run test:db
+      # A schema change without its migration passes every other check and then breaks Production.
+      - name: Migrations match schema.prisma
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
   e2e:
     name: End-to-end order test

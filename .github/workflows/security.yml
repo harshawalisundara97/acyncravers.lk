@@ -1,0 +1,28 @@
+name: Package security
+
+# Separate from CI: a new advisory can appear without any change here, and must not hide a test result.
+on:
+  push:
+    branches: [main]
+    paths: [package-lock.json, .github/workflows/security.yml]
+  schedule:
+    - cron: "30 2 * * 1" # Mondays, 08:00 in Sri Lanka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Known advisories in shipped packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Reads package-lock.json only; nothing is installed.
+      - run: npm audit --omit=dev --audit-level=high --registry=https://registry.npmjs.org

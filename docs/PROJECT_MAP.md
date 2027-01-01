@@ -76,6 +76,9 @@
 | `prisma/` | `schema.prisma` (Phase 1 models), `migrations/`, `seed.ts` (idempotent upserts) |
 | `public/` | Static assets |
 | `docs/` | Plan, requirements, this map, `LAUNCH_CHECKLIST.md` (Neon + Vercel + domain), `MARKETPLACE_*.md` (benchmark, roadmap, backlog) |
+| `TASK.md`, `PROGRESS.md` | Task queue; current state and where to resume |
+| `.claude/commands/` | `/idea`, `/continue` and its twin `/continue-work` |
+| `.github/` | Workflows `ci.yml`, `security.yml`, `deploy.yml` and the shared `actions/setup`; explained in `docs/CI_CD.md` |
 | `e2e/` | Playwright E2E (T-15): `phase1.spec.ts`, `cloudinary-mock.ts` (browser-side upload mock), `e2e-env.mjs` (port, fake keys, E2E DB URL), `start-server.mjs` (recreate + migrate + seed the E2E DB, run `next dev`; log in `e2e/.output/`) |
 | `scripts/demo/`, `tests/demo/` | Separate demo site on its own Supabase database (`npm run demo:*`, settings in `.env.demo`): [report](testing/SUPABASE_DEMO_SETUP_REPORT.md) |
 

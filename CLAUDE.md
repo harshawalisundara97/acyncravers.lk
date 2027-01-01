@@ -4,14 +4,13 @@
 Personal project: multi-vendor marketplace in Sri Lanka for EDM party and event essentials, plus party-gear rentals and event listings. Vendors apply, get admin approval, and pay a monthly subscription to sell.
 
 ## Stack
-Installed: Next.js 16 (App Router, `src/`, Cache Components) + TypeScript · Tailwind v4 + shadcn/ui (base-nova, Base UI) · Vitest · PostgreSQL (local) + Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`) · Auth.js v5 beta (`next-auth@5.0.0-beta.32`, JWT sessions) + bcryptjs · Zod · Cloudinary signed uploads (no SDK; `src/lib/uploads/`) · Playwright (E2E) · PayHere · Notify.lk SMS + Resend (test mode). Planned: Vercel + Neon (docs/LAUNCH_CHECKLIST.md).
+Installed: Next.js 16 (App Router, `src/`, Cache Components) + TypeScript · Tailwind v4 + shadcn/ui (base-nova, Base UI) · Vitest · PostgreSQL (local) + Prisma 7 (`prisma-client` generator, `@prisma/adapter-pg`) · Auth.js v5 beta (`next-auth@5.0.0-beta.32`, JWT sessions) + bcryptjs · Zod · Cloudinary signed uploads (no SDK; `src/lib/uploads/`) · Playwright (E2E) · PayHere · Notify.lk SMS + Resend (test mode). Hosting: Vercel + Neon.
 Next.js 16 differs from older versions — check `node_modules/next/dist/docs/` before using unfamiliar APIs (see AGENTS.md).
 
 ## Read order
-1. This file + [PROGRESS.md](PROGRESS.md) — every task.
-2. [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — only the current task's entry.
-3. [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) — only to locate code.
-4. [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — only for product decisions or the data model.
+1. This file, [PROGRESS.md](PROGRESS.md) (where work stopped) and [TASK.md](TASK.md) (the queue): every session.
+2. Only when the task needs it: [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) to find code · [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for limits of the area you change · [docs/DECISIONS.md](docs/DECISIONS.md) for why things are as they are · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) for product rules and the data model · [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the history of `T-` tasks.
+
 Never read `docs/archive/`.
 
 ## Commands
@@ -41,10 +40,35 @@ Package manager: npm.
 - Never commit secrets; keep them in `.env` (gitignored), document keys in `.env.example`.
 - Verify PayHere webhook signatures (`md5sig`) before changing any payment/subscription state.
 - Live card checkout stays locked (`LIVE_CARD_PAYMENTS_APPROVED`) until PayHere confirms a marketplace model (docs/PAYHERE_MARKETPLACE_QUESTIONS.md).
+- No new dependency, API change or schema change without a clear need; migrations must be additive and safe for existing rows.
 - Use PayHere sandbox and test SMS until the owner approves live keys.
 
-## Git & deployment
-- Default branch `main` (no commits yet; remote `origin` on GitHub). No commit / push / merge / branch switch / deploy without approval.
-- Deploy target: Vercel (from T-15, owner approval required).
+## Work loop
+The repository is the only memory: a new session on another account must be able to carry on from it alone.
 
-Workflow: plan → one task per fresh conversation → handover — `~/Harsha/Project initial docs/templates/NEW_TASK_WORKFLOW.md`.
+1. Take the next task by the rules in TASK.md. One task at a time, in order.
+2. Mark it IN_PROGRESS in TASK.md and write its ID, goal and steps in PROGRESS.md.
+3. Build it, including improvements it needs. Queue anything independent in TASK.md; don't start it. Never build a BACKLOG idea.
+4. Run the checks below. Never say a check passed without running it.
+5. Review the diff. Update TASK.md, PROGRESS.md and any document the change made wrong.
+6. Mark it DONE only if its "Done when" is met. Then give a checkpoint and go on to the next eligible task, until the owner says stop, the work is blocked, or a decision is needed.
+
+**Checks before DONE:** lint, typecheck and `npm test` always · `npm run test:db` if queries, actions or the schema changed · `npm run build` if anything in `src/` or the config changed · `npm run test:e2e` if sign-up, shop, cart, checkout or order pages changed · a look at 360 px and desktop for UI. New behaviour and fixed bugs get a test next to the code (`*.test.ts(x)`), or in `tests/db/` when it needs real PostgreSQL. On the owner's 8 GB computer, don't run build and browser test together.
+
+**Checkpoint** (after each task, and when a good stopping point is reached): suggested commit message, files changed, task status, check results, whether it is safe to commit, remaining risks.
+
+**Update PROGRESS.md** when a task changes status, a milestone is done, a blocker or decision appears, or a check result changes. Near the context limit: start nothing new, finish the current safe step, then record done, unfinished, changed files, check results and the exact next action. Leave nothing important only in the conversation.
+
+## Commands for the owner
+- `/idea <text>` queues an idea without building it.
+- `/continue` resumes from the repository. In a terminal Claude Code keeps `/continue` for its own `/resume`, so use `/continue-work` there; it does the same.
+
+## Git & deployment
+- **`main` only.** Never create or switch branches, use worktrees, or open pull requests. If you are not on `main`, or GitHub refuses a push to it, stop and explain.
+- Ask before every commit, push and deploy; a yes to one is not a yes to another. Stage files by name.
+- Never discard, reset, stash, clean or overwrite changes you did not make. Never rewrite history.
+- The repository is public. Never commit `*.local.md`, `docs/product-research/`, customer data or details of open security weaknesses.
+- CI runs on every push to `main` that changes more than documents. Deploys are manual and need approval, and migrations go first: [docs/CI_CD.md](docs/CI_CD.md). Hosting: Vercel + Neon. Never run anything against a hosted database without approval.
+
+## Documents
+One fact in one place: link, don't copy. Queue → TASK.md · state → PROGRESS.md · decisions → docs/DECISIONS.md · limits → docs/KNOWN_ISSUES.md · where code lives → docs/PROJECT_MAP.md (only when the structure changes). Keep PROGRESS.md short; drop old detail, Git has it.

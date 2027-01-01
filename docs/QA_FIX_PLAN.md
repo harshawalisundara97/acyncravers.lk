@@ -2,7 +2,8 @@
 
 > Source: [QA_FULL_AUDIT_REPORT.md](QA_FULL_AUDIT_REPORT.md) (audit of `2bc8276`, 2026-12-01). Planned 2026-12-01.
 > Verification: HEAD was still `2bc8276` with a clean tree when this plan was written, so **no defect is `ALREADY FIXED` or `CHANGED`**. Every cited file was re-read; root causes the report marked "Not verified" are confirmed below where noted.
-> Workflow: one task per fresh session — "Implement T-xx from docs/QA_FIX_PLAN.md". Branch `fix/T-xx-short-name`, never commit to `main`. CODE task entries are mirrored in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+> **Since 2027-01-01:** open items are queued in [TASK.md](../TASK.md), and all work happens on `main`. Ignore the branch names and pull request steps below. For O-4, block force pushes only.
+> Old workflow: one task per fresh session — "Implement T-xx from docs/QA_FIX_PLAN.md". Branch `fix/T-xx-short-name`, never commit to `main`. CODE task entries are mirrored in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 > `qa-evidence/` screenshots were not supplied, so the report's 7 evidence links don't resolve (listed at the top of the report). None were recreated.
 
 ## Summary

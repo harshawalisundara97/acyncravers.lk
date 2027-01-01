@@ -1,12 +1,12 @@
 # acyncravers.lk — Launch checklist (Phase 1)
 
 > Steps to take the app live on Vercel + Neon. Nothing here is done yet; each deploy needs owner approval.
-> Env keys are documented in [`.env.example`](../.env.example); open items live in [PROGRESS.md](../PROGRESS.md).
+> Env keys are documented in [`.env.example`](../.env.example); open work lives in [TASK.md](../TASK.md).
 
 ## 0. Before launch (owner decisions / accounts)
 - [ ] Vercel plan: Hobby is for non-commercial use only — a marketplace needs **Pro** (owner).
 - [ ] Accounts: Neon, Vercel, Cloudinary, PayHere (merchant, live after sandbox sign-off), Notify.lk (approved sender ID), Resend (verified sending domain), Google OAuth (optional).
-- [ ] Finish the pending manual checks in PROGRESS.md with real keys (Cloudinary T-04/05/06/08/20/22, PayHere T-07/T-11, live notifications T-13).
+- [ ] Finish the [waiting checks](KNOWN_ISSUES.md#manual-checks-waiting-for-accounts) with real keys (Cloudinary T-04/05/06/08/20/22, PayHere T-07/T-11, live notifications T-13).
 - [ ] `npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build` all pass on the commit to deploy.
 - [ ] Policy text final and checked by a lawyer; `SELLER_TERMS_VERSION` is no longer a draft ([POLICY_REVIEW.md](POLICY_REVIEW.md)).
 - [ ] Owner approves the first commit + push to `origin/main`.

@@ -2,7 +2,7 @@
 
 > Each task fits one fresh conversation; split anything larger (`T-06a`, `T-06b`).
 > Product decisions and data model: [REQUIREMENTS.md](REQUIREMENTS.md).
-> Workflow and handover: `~/Harsha/Project initial docs/templates/NEW_TASK_WORKFLOW.md`.
+> **Since 2027-01-01 the queue is [TASK.md](../TASK.md).** This file keeps the scope, criteria and results of the `T-` and `MP-` tasks; don't add new tasks here. "Uncommitted", "not merged" and branch notes below are from when each task was written: all of it is on `main` now.
 
 ## Task list
 | ID | Task | Depends on | Size | Status |
@@ -56,7 +56,7 @@ Size: S ≈ one sitting · M ≈ one or two · L = split before starting
 
 ## Definition of done (every task)
 - Completion criteria met; lint, typecheck and relevant tests pass (commands in CLAUDE.md).
-- PROGRESS.md and this plan updated; handover given; committed only after approval.
+- Work loop in [CLAUDE.md](../CLAUDE.md) followed; committed only after approval.
 
 ## Tasks
 
