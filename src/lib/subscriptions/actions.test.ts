@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { signParams } from "@/lib/uploads/cloudinary";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/uploads/stored-size", () => ({ hasOversizedUpload: vi.fn(async () => false) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requireRole: vi.fn() }));
 
@@ -23,6 +24,7 @@ vi.mock("@/lib/db", () => ({
 
 const { requireRole } = await import("@/lib/auth/guards");
 const { db } = await import("@/lib/db");
+const { hasOversizedUpload } = await import("@/lib/uploads/stored-size");
 const actions = await import("./actions");
 
 const SECRET = "abcd";
@@ -109,6 +111,12 @@ describe("submitBankSlip", () => {
     expect(await actions.submitBankSlip(undefined, slipForm())).toEqual({
       error: "A payment slip is already waiting for review.",
     });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a slip that is really larger than 5 MB", async () => {
+    vi.mocked(hasOversizedUpload).mockResolvedValueOnce(true);
+    expect(await actions.submitBankSlip(undefined, slipForm())).toEqual({ error: "Images must be 5 MB or smaller." });
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 

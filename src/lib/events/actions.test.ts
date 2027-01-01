@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { signParams } from "@/lib/uploads/cloudinary";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/uploads/stored-size", () => ({ hasOversizedUpload: vi.fn(async () => false) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
@@ -24,6 +25,7 @@ vi.mock("@/lib/db", () => ({
 const { requireRole } = await import("@/lib/auth/guards");
 const { refresh } = await import("next/cache");
 const { db } = await import("@/lib/db");
+const { hasOversizedUpload } = await import("@/lib/uploads/stored-size");
 const actions = await import("./actions");
 
 const SECRET = "abcd";
@@ -108,6 +110,12 @@ describe("createEvent", () => {
     });
     expect(await actions.createEvent(undefined, eventForm({ startsAt: "tomorrow" }))).toEqual({ error: "Start: enter a valid date and time." });
     expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a poster that is really larger than 5 MB", async () => {
+    vi.mocked(hasOversizedUpload).mockResolvedValueOnce(true);
+    expect(await actions.createEvent(undefined, eventForm({ poster: [upload()] }))).toEqual({ error: "Images must be 5 MB or smaller." });
+    expect(tx.event.create).not.toHaveBeenCalled();
   });
 
   it("refuses a poster uploaded by someone else, into another folder, or with a forged signature", async () => {

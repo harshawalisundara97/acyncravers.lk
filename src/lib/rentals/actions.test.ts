@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { signParams } from "@/lib/uploads/cloudinary";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/uploads/stored-size", () => ({ hasOversizedUpload: vi.fn(async () => false) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
@@ -27,6 +28,7 @@ vi.mock("@/lib/db", () => ({
 const { requireRole } = await import("@/lib/auth/guards");
 const { getProductAllowance } = await import("@/lib/subscriptions/server");
 const { db } = await import("@/lib/db");
+const { hasOversizedUpload } = await import("@/lib/uploads/stored-size");
 const actions = await import("./actions");
 
 const SECRET = "abcd";
@@ -116,6 +118,12 @@ describe("createRental", () => {
   it("refuses non-approved vendors", async () => {
     vi.mocked(db.vendor.findUnique).mockResolvedValue({ id: "v1", status: "PENDING" } as never);
     expect((await actions.createRental(undefined, rentalForm()))?.error).toMatch(/approved/);
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("refuses an image that is really larger than 5 MB", async () => {
+    vi.mocked(hasOversizedUpload).mockResolvedValueOnce(true);
+    expect((await actions.createRental(undefined, rentalForm({ images: [upload()] })))?.error).toBe("Images must be 5 MB or smaller.");
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 

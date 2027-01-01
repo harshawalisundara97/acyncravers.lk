@@ -69,7 +69,7 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await expect(vendor).toHaveURL(/\/become-a-vendor$/);
 
     await vendor.getByLabel("Shop name").fill(SHOP);
-    await vendor.getByLabel("Mobile number").fill(VENDOR.phone);
+    await vendor.getByLabel("Mobile number").fill("123"); // refused below
     await vendor.getByLabel("NIC number").fill("901234567V");
     await upload(vendor, "Document 1 (required)", "nic.png");
     await vendor.getByLabel("Bank", { exact: true }).fill("E2E Bank");
@@ -77,6 +77,14 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     await vendor.getByLabel("Account holder name").fill(VENDOR.name);
     await vendor.getByLabel("Account number").fill("1234567890");
     await vendor.getByLabel(/accept the Seller terms/).check();
+    await vendor.getByRole("button", { name: "Submit application" }).click();
+
+    // A refusal keeps everything typed, so only the mistake needs correcting.
+    await expect(vendor.getByText("Enter a Sri Lankan mobile number")).toBeVisible();
+    await expect(vendor.getByLabel("Shop name")).toHaveValue(SHOP);
+    await expect(vendor.getByLabel("Account number")).toHaveValue("1234567890");
+    await expect(vendor.getByLabel(/accept the Seller terms/)).toBeChecked();
+    await vendor.getByLabel("Mobile number").fill(VENDOR.phone);
     await vendor.getByRole("button", { name: "Submit application" }).click();
     await expect(vendor.getByRole("heading", { name: "Application under review" })).toBeVisible();
   });

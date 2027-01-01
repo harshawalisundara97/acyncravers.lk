@@ -13,7 +13,8 @@
 | `src/lib/auth/` | Auth helpers: `roles.ts` (protected prefixes, access check, safe callback URL), `guards.ts` (`requireRole`, server-only), `actions.ts` (sign in/up/out server actions), `schemas.ts` (Zod), `password.ts` (bcrypt), `credentials.ts` (password check + sign-in limit), `password-reset.ts` (server-only: reset links, T-27) |
 | `src/lib/rate-limit/` | Attempt limits (T-25): `rules.ts` (pure: limits, visitor address, hashed key), `server.ts` (`takeAttempt`, `clearAttempts`, daily purge) |
 | `src/components/auth/` | Sign-in / sign-up form (client) |
-| `src/lib/uploads/` | Image uploads: `limits.ts` (types/size/folders, Zod), `cloudinary.ts` (server-only signer, `verifyUploadSignature`, `isOwnUpload`), `actions.ts` (`signImageUpload` server action) |
+| `src/lib/uploads/` | Image uploads: `limits.ts` (types/size/folders, who may use each folder, Zod), `cloudinary.ts` (server-only signer, `verifyUploadSignature`, `isOwnUpload`), `stored-size.ts` (server-only `hasOversizedUpload`: real size, checked on save), `actions.ts` (`signImageUpload` server action) |
+| `src/lib/security/` | `headers.ts`: security headers and content policy for every response, used by `next.config.ts` |
 | `src/components/uploads/` | `ImageUpload` client component (direct signed upload to Cloudinary) |
 | `src/lib/vendors/` | Vendor applications: `schemas.ts` (Zod), `application.ts` (pure gate/transition rules, slug, doc refs), `documents.ts` (server-only doc verification + signed links), `actions.ts` (submit / approve / reject / open dashboard server actions) |
 | `src/lib/policies/`, `src/app/policies/`, `src/components/policies/` | Policy pages (MP-01): `rules.ts` holds the page list and `SELLER_TERMS_VERSION`; the seller terms text is `seller-terms.tsx`; acceptance is saved by `acceptSellerTerms` / `submitVendorApplication` in `src/lib/vendors/actions.ts` |
@@ -77,6 +78,7 @@
 
 ## Entry points
 - `src/app/layout.tsx` — root layout: fonts, forced `dark` class, header/footer shell.
+- `src/app/error.tsx`, `src/app/global-error.tsx` — error pages (shared `src/components/layout/error-notice.tsx`).
 - `src/app/page.tsx` — home page (category links, Lost & Found banner, featured + new arrivals).
 - `src/auth.ts` — Auth.js instance (`auth`, `signIn`, `signOut`, `handlers`) with Prisma adapter + Credentials; `src/auth.config.ts` — DB-free shared config (JWT role callbacks, Google).
 - `src/proxy.ts` — Next 16 proxy: optimistic role redirects for `/admin/*`, `/vendor/*`, and sign-in for `/lost-found/new`, `/lost-found/mine`.
@@ -95,7 +97,7 @@
 - **Auth / role checks:** `src/lib/auth/guards.ts` (server), `src/lib/auth/roles.ts` (route → roles); session type augmentation in `src/types/next-auth.d.ts`.
 - **Theme / colors:** `src/app/globals.css` (`:root, .dark` block; `@theme inline` maps tokens to Tailwind).
 - **Data model / DB access:** `prisma/schema.prisma`; import `db` from `@/lib/db` on the server.
-- **Image upload:** `<ImageUpload folder=… onUploaded=… />` from `@/components/uploads/image-upload`; verify submitted images server-side with `verifyUploadSignature` + `isOwnUpload`. Private folders (`PRIVATE_UPLOAD_FOLDERS`) upload as `authenticated`; link with `privateDownloadUrl`.
+- **Image upload:** `<ImageUpload folder=… onUploaded=… />` from `@/components/uploads/image-upload`; verify submitted images server-side with `verifyUploadSignature` + `isOwnUpload` + `hasOversizedUpload`. Private folders (`PRIVATE_UPLOAD_FOLDERS`) upload as `authenticated`; link with `privateDownloadUrl`.
 - **Cart / checkout:** client cart via `useCart`/`cartActions` (`@/lib/cart/use-cart`); never trust client prices — price with `quoteItems`/`buildOrderPlan`; orders are created only by `placeCodOrder` (`@/lib/checkout/server`).
 - **Order status changes:** only via `updateVendorOrder` (`@/lib/orders/actions`; transitions in `@/lib/orders/rules`); vendor order reads are always scoped by `vendor: { userId }`.
 - **Notifications:** call a `notify*` sender from `@/lib/notifications/notify` inside `after(() => …)` only after the change has committed; add new message text in `messages.ts`.

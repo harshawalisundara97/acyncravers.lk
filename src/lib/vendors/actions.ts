@@ -70,7 +70,7 @@ export async function submitVendorApplication(_prev: FormState, formData: FormDa
   if (!gate.ok) return { error: gate.error };
 
   const { phone, documents, ...fields } = parsed.data;
-  const docs = verifyApplicationDocuments(documents, user.id);
+  const docs = await verifyApplicationDocuments(documents, user.id);
   if (!docs.ok) return { error: docs.error };
 
   const phoneOwner = await db.user.findUnique({ where: { phone }, select: { id: true } });

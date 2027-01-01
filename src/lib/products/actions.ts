@@ -87,7 +87,7 @@ export async function createProduct(_prev: FormState, formData: FormData): Promi
   if (!(await categoryExists(input.categoryId))) return { error: "Choose a category." };
 
   if (input.variants.some((v) => v.id)) return { error: "Unknown variant. Reload and try again." };
-  const images = planImages(input.images, new Set(), user.id, "products");
+  const images = await planImages(input.images, new Set(), user.id, "products");
   if (!images.ok) return { error: images.error };
 
   const base = productSlugBase(input.name);
@@ -158,7 +158,7 @@ export async function updateProduct(_prev: FormState, formData: FormData): Promi
   if (input.variants.some((v) => v.id && v.stockWas === undefined)) {
     return { error: "This page is out of date. Reload and try again." };
   }
-  const images = planImages(input.images, new Set(product.images.map((i) => i.id)), user.id, "products");
+  const images = await planImages(input.images, new Set(product.images.map((i) => i.id)), user.id, "products");
   if (!images.ok) return { error: images.error };
 
   const keptVariants = input.variants.flatMap((v) => (v.id ? [v.id] : []));

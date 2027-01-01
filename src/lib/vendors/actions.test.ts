@@ -3,6 +3,7 @@ import { SELLER_TERMS_VERSION } from "@/lib/policies/rules";
 import { signParams } from "@/lib/uploads/cloudinary";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/uploads/stored-size", () => ({ hasOversizedUpload: vi.fn(async () => false) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
@@ -30,6 +31,7 @@ vi.mock("@/lib/db", () => ({
 
 const { requireRole, requireUser } = await import("@/lib/auth/guards");
 const { db } = await import("@/lib/db");
+const { hasOversizedUpload } = await import("@/lib/uploads/stored-size");
 const { notifyVendorReviewed, notifyVendorSuspension } = await import("@/lib/notifications/notify");
 const { approveVendorApplication, rejectVendorApplication, restoreVendor, saveContactPhone, submitVendorApplication, suspendVendor } = await import("./actions");
 
@@ -73,6 +75,13 @@ beforeEach(() => {
 });
 
 describe("submitVendorApplication", () => {
+  it("refuses a document that is really larger than 5 MB", async () => {
+    vi.mocked(hasOversizedUpload).mockResolvedValueOnce(true);
+    expect(await submitVendorApplication(undefined, applicationForm())).toEqual({ error: "Images must be 5 MB or smaller." });
+    expect(hasOversizedUpload).toHaveBeenCalledWith(expect.anything(), "vendor-applications", [signedDoc().publicId]);
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
   it("creates a PENDING application with verified private document refs", async () => {
     expect(await submitVendorApplication(undefined, applicationForm())).toEqual({ ok: true });
     expect(tx.user.update).toHaveBeenCalledWith({ where: { id: "u1" }, data: { phone: "+94771234567" } });

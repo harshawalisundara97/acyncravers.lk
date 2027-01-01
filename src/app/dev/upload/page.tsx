@@ -23,7 +23,7 @@ async function SignedInUpload() {
   await requireUser("/dev/upload");
   return (
     <div className="mt-8">
-      <ImageUpload folder="products" label="Test image" />
+      <ImageUpload folder="lost-found" label="Test image" />
     </div>
   );
 }

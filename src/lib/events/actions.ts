@@ -63,7 +63,7 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
   const parsed = parseEvent(formData);
   if (!parsed.success) return { error: firstIssue(parsed.error.issues) };
   const input = parsed.data;
-  const poster = planImages(input.poster, new Set(), admin.id, "events");
+  const poster = await planImages(input.poster, new Set(), admin.id, "events");
   if (!poster.ok) return { error: poster.error };
 
   const base = eventSlugBase(input.title);
@@ -93,7 +93,7 @@ export async function updateEvent(_prev: FormState, formData: FormData): Promise
 
   const event = await db.event.findUnique({ where: { id: id.data.id }, select: { id: true, posterUrl: true } });
   if (!event) return { error: "Unknown event." };
-  const poster = planImages(input.poster, new Set(event.posterUrl ? [event.id] : []), admin.id, "events");
+  const poster = await planImages(input.poster, new Set(event.posterUrl ? [event.id] : []), admin.id, "events");
   if (!poster.ok) return { error: poster.error };
   const posterUrl = poster.plan.keep.length > 0 ? event.posterUrl : (poster.plan.create[0]?.url ?? null);
 

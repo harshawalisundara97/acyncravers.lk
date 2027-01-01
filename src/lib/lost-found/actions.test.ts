@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/uploads/stored-size", () => ({ hasOversizedUpload: vi.fn(async () => false) }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn((fn: () => unknown) => fn()) }));
 vi.mock("next/navigation", () => ({
@@ -28,6 +29,7 @@ vi.mock("@/lib/db", () => ({
 const { requireUser } = await import("@/lib/auth/guards");
 const { notifyLostFound } = await import("@/lib/notifications/notify");
 const { db } = await import("@/lib/db");
+const { hasOversizedUpload } = await import("@/lib/uploads/stored-size");
 const { signParams } = await import("@/lib/uploads/cloudinary");
 const actions = await import("./actions");
 
@@ -152,6 +154,12 @@ describe("replyToPost", () => {
   it("locks the post before reading its state", async () => {
     await actions.replyToPost(undefined, reply());
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.lostFoundPost.findUnique.mock.invocationCallOrder[0]);
+  });
+
+  it("refuses a photo that is really larger than 5 MB", async () => {
+    vi.mocked(hasOversizedUpload).mockResolvedValueOnce(true);
+    expect((await actions.replyToPost(undefined, reply({ photo: upload("lost-found-replies") })))?.error).toBe("Images must be 5 MB or smaller.");
+    expect(tx.lostFoundReply.create).not.toHaveBeenCalled();
   });
 
   it("refuses your own post, a public-folder photo, the cap and a second reply", async () => {
