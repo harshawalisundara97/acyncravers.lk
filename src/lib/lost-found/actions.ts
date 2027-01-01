@@ -82,7 +82,7 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
     eventName = event.title;
   }
 
-  const photo = planImages(input.photo, new Set(), user.id, "lost-found");
+  const photo = await planImages(input.photo, new Set(), user.id, "lost-found");
   if (!photo.ok) return { error: photo.error };
   const unfinished = await db.lostFoundPost.count({ where: { userId: user.id, status: { in: [...UNFINISHED_STATUSES] } } });
   if (unfinished >= MAX_UNFINISHED_POSTS) return { error: `You already have ${unfinished} open posts. Close one first.` };
@@ -123,7 +123,7 @@ export async function replyToPost(_prev: FormState, formData: FormData): Promise
   const post = await db.lostFoundPost.findFirst({ where: { id: input.postId }, select: { id: true, userId: true } });
   if (!post) return { error: NOT_AVAILABLE };
   if (post.userId === user.id) return { error: "You can't reply to your own post." };
-  const photo = replyPhotoRef(input.photo[0], user.id);
+  const photo = await replyPhotoRef(input.photo[0], user.id);
   if (!photo.ok) return { error: photo.error };
   // Old unanswered replies stop counting, so posts nobody looks after can't block someone for good.
   const waiting = await db.lostFoundReply.count({

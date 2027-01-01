@@ -61,7 +61,12 @@ export function VendorApplicationForm({ defaults = {} }: { defaults?: Applicatio
   }
 
   return (
-    <form action={formAction} className="space-y-10">
+    <form
+      action={formAction}
+      // React resets the form after every action; keep what was typed. Once accepted, the page replaces the form.
+      onReset={(e) => e.preventDefault()}
+      className="space-y-10"
+    >
       <input
         type="hidden"
         name="documents"

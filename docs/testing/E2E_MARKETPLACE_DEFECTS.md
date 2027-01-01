@@ -1,7 +1,7 @@
 # Marketplace simulation: defects by priority
 
 Found on 29 December 2026 at commit `30f400b`. Test results are in [E2E_MARKETPLACE_SELLER_TO_CUSTOMER_SIMULATION.md](E2E_MARKETPLACE_SELLER_TO_CUSTOMER_SIMULATION.md).
-**Update, 29 December 2026:** defects 1–4 have been fixed in the working copy, and defect 6 with them. Nothing is committed or deployed. Defects 8 and 9 were found and fixed on 30 December. Defects 5 and 7 are still open. The steps and causes below describe the code before the fixes.
+**Update, 29 December 2026:** defects 1–4 have been fixed in the working copy, and defect 6 with them. Nothing is committed or deployed. Defects 8 and 9 were found and fixed on 30 December. Defect 5 was fixed on 1 January 2027. Defect 7 is still open. The steps and causes below describe the code before the fixes.
 
 | # | Priority | Defect | Before pilot? | Status |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ Found on 29 December 2026 at commit `30f400b`. Test results are in [E2E_MARKETPL
 | 2 | High | Editing a product puts sold stock back on sale | Yes | Fixed, verified |
 | 3 | High/Medium | A repeated checkout request creates two orders | Yes | Fixed, verified |
 | 4 | High/Medium (privacy) | The next person on a shared browser sees the last customer's orders | Yes | Fixed, verified |
-| 5 | Medium | A refused shop application clears the typed fields | Advisable | Open |
+| 5 | Medium | A refused shop application clears the typed fields | Advisable | Fixed 1 January 2027, verified |
 | 6 | Low/Medium | A refused product form resets category and visibility | No | Fixed, verified |
 | 7 | Low/Medium | Search needs the words in the exact order | No | Open |
 | 8 | Low/Medium | After a lost answer, a corrected address is ignored without notice | Advisable | Fixed, verified |
@@ -81,7 +81,7 @@ Found on 29 December 2026 at commit `30f400b`. Test results are in [E2E_MARKETPL
 
 **Evidence:** seen during check A-2.
 **Cause:** the form reset described in defect 1, on fields that do not keep their values (`src/components/vendors/vendor-application-form.tsx`, line 63).
-**Suggested fix:** return the submitted values with the error and show them again.
+**Fixed:** the form no longer lets React reset it, so everything typed stays after a refusal. The end-to-end test covers it.
 
 ## 6. A refused product form resets category and visibility (Low/Medium)
 

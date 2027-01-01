@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Role } from "@/generated/prisma/enums";
 
 /** Image upload limits shared by the client component and the server signer. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -20,6 +21,21 @@ export const UPLOAD_FOLDERS = [
 ] as const;
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
 
+/** Who may upload to each folder (T-33). Applicants are still customers; anyone signed in can use Lost & Found. */
+const UPLOAD_ROLES: Record<UploadFolder, readonly Role[]> = {
+  products: ["VENDOR"],
+  rentals: ["VENDOR"],
+  "payment-slips": ["VENDOR"],
+  events: ["ADMIN"],
+  "vendor-applications": ["CUSTOMER", "VENDOR", "ADMIN"],
+  "lost-found": ["CUSTOMER", "VENDOR", "ADMIN"],
+  "lost-found-replies": ["CUSTOMER", "VENDOR", "ADMIN"],
+};
+
+export function canUploadTo(folder: UploadFolder, role: Role): boolean {
+  return UPLOAD_ROLES[folder].includes(role);
+}
+
 /**
  * Folders uploaded as Cloudinary `authenticated` assets: no public URL; the server hands
  * out short-lived signed download links (`privateDownloadUrl`). Vendor NIC/BR documents (T-05)
@@ -39,13 +55,15 @@ export function stripsMetadata(folder: UploadFolder): boolean {
   return !isPrivateFolder(folder) || folder === "lost-found-replies";
 }
 
+export const TOO_LARGE = "Images must be 5 MB or smaller.";
+
 export const imageFileSchema = z.object({
   type: z.enum(ALLOWED_IMAGE_TYPES, { error: "Only JPEG, PNG or WebP images are allowed." }),
   size: z
     .number()
     .int()
     .positive({ error: "The file is empty." })
-    .max(MAX_IMAGE_BYTES, { error: "Images must be 5 MB or smaller." }),
+    .max(MAX_IMAGE_BYTES, { error: TOO_LARGE }),
 });
 
 export const signUploadSchema = imageFileSchema.extend({

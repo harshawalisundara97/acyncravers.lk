@@ -68,7 +68,7 @@ export async function createRental(_prev: FormState, formData: FormData): Promis
 
   const vendor = await approvedVendor(user.id);
   if (!vendor) return { error: "Only approved vendors can add rentals." };
-  const images = planImages(input.images, new Set(), user.id, "rentals");
+  const images = await planImages(input.images, new Set(), user.id, "rentals");
   if (!images.ok) return { error: images.error };
 
   const base = rentalSlugBase(input.name);
@@ -120,7 +120,7 @@ export async function updateRental(_prev: FormState, formData: FormData): Promis
     select: { id: true, status: true, images: { select: { id: true } } },
   });
   if (!rental) return { error: "Unknown rental." };
-  const images = planImages(input.images, new Set(rental.images.map((i) => i.id)), user.id, "rentals");
+  const images = await planImages(input.images, new Set(rental.images.map((i) => i.id)), user.id, "rentals");
   if (!images.ok) return { error: images.error };
 
   await db.$transaction(async (tx) => {

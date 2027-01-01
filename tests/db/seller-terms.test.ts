@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 /** Accepting the seller terms (MP-01) on a real Postgres database. */
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/uploads/stored-size", () => ({ hasOversizedUpload: async () => false })); // would ask Cloudinary
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn(), connection: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));

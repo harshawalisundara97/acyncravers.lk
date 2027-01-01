@@ -128,7 +128,7 @@ export async function submitBankSlip(_prev: FormState, formData: FormData): Prom
     return { error: "Your plan renews by card automatically. Turn off auto-renew first to pay by bank transfer." };
   }
 
-  const slip = verifySlip(parsed.data.slip, user.id);
+  const slip = await verifySlip(parsed.data.slip, user.id);
   if (!slip.ok) return { error: slip.error };
 
   const payment = { amountCents: plan.priceCents, slipUrl: slip.ref };

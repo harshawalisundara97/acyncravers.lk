@@ -23,7 +23,9 @@ execSync("npx prisma db seed", { env, stdio: "inherit" });
 
 mkdirSync("e2e/.output", { recursive: true });
 const log = createWriteStream(SERVER_LOG);
-const server = spawn("npx", ["next", "dev", "--port", String(E2E_PORT)], { env, stdio: ["ignore", "pipe", "pipe"] });
+const mock = new URL("./cloudinary-server-mock.mjs", import.meta.url).href;
+const nextEnv = { ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ""} --import=${mock}`.trim() };
+const server = spawn("npx", ["next", "dev", "--port", String(E2E_PORT)], { env: nextEnv, stdio: ["ignore", "pipe", "pipe"] });
 server.stdout.pipe(log);
 server.stderr.pipe(log);
 server.stderr.pipe(process.stderr);

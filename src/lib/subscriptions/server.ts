@@ -2,6 +2,8 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getCloudinaryConfig, isOwnUpload, privateDownloadUrl, verifyUploadSignature } from "@/lib/uploads/cloudinary";
+import { TOO_LARGE } from "@/lib/uploads/limits";
+import { hasOversizedUpload } from "@/lib/uploads/stored-size";
 import { documentRef, parseDocumentRef } from "@/lib/vendors/application";
 import type { UploadedDocument } from "@/lib/vendors/schemas";
 import { LIVE_STATUSES, productAllowance, visibilityCutoff, type ProductAllowance } from "./rules";
@@ -59,14 +61,15 @@ export async function runSubscriptionExpiry(now: Date): Promise<{ expired: strin
   return { expired: expired.map((s) => s.id), pastDue: pastDue.map((s) => s.id) };
 }
 
-/** Checks a submitted slip is a genuine upload into this user's private `payment-slips` folder. */
-export function verifySlip(slip: UploadedDocument, userId: string): { ok: true; ref: string } | { ok: false; error: string } {
+/** Checks a submitted slip is a genuine upload into this user's private `payment-slips` folder, within the size limit. */
+export async function verifySlip(slip: UploadedDocument, userId: string): Promise<{ ok: true; ref: string } | { ok: false; error: string }> {
   const config = getCloudinaryConfig();
   if (!config) return { ok: false, error: "Slip uploads are not configured yet." };
   const genuine =
     isOwnUpload(slip.publicId, "payment-slips", userId) &&
     verifyUploadSignature({ public_id: slip.publicId, version: slip.version, signature: slip.signature }, config.apiSecret);
   if (!genuine) return { ok: false, error: "The slip upload could not be verified. Upload it again." };
+  if (await hasOversizedUpload(config, "payment-slips", [slip.publicId])) return { ok: false, error: TOO_LARGE };
   return { ok: true, ref: documentRef(slip) };
 }
 

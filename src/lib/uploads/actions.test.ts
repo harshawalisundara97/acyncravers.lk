@@ -12,7 +12,7 @@ const ok = { folder: "products" as const, type: "image/png", size: 1024 };
 describe("signImageUpload", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockRequireUser.mockResolvedValue({ id: "u1", name: null, email: "u@x.lk", role: "CUSTOMER" });
+    mockRequireUser.mockResolvedValue({ id: "u1", name: null, email: "u@x.lk", role: "VENDOR" });
     vi.stubEnv("CLOUDINARY_CLOUD_NAME", "demo");
     vi.stubEnv("CLOUDINARY_API_KEY", "123");
     vi.stubEnv("CLOUDINARY_API_SECRET", "abcd");
@@ -43,6 +43,23 @@ describe("signImageUpload", () => {
   it("rejects unknown folders", async () => {
     const result = await signImageUpload({ ...ok, folder: "secrets" as never });
     expect(result.ok).toBe(false);
+  });
+
+  it.each([
+    ["products", ["VENDOR"]],
+    ["rentals", ["VENDOR"]],
+    ["payment-slips", ["VENDOR"]],
+    ["events", ["ADMIN"]],
+    ["vendor-applications", ["CUSTOMER", "VENDOR", "ADMIN"]],
+    ["lost-found", ["CUSTOMER", "VENDOR", "ADMIN"]],
+    ["lost-found-replies", ["CUSTOMER", "VENDOR", "ADMIN"]],
+  ] as const)("signs %s uploads only for %j", async (folder, allowed) => {
+    for (const role of ["CUSTOMER", "VENDOR", "ADMIN"] as const) {
+      mockRequireUser.mockResolvedValue({ id: "u1", name: null, email: "u@x.lk", role });
+      const result = await signImageUpload({ ...ok, folder });
+      if ((allowed as readonly string[]).includes(role)) expect(result.ok).toBe(true);
+      else expect(result).toEqual({ ok: false, error: "Your account can't upload images here." });
+    }
   });
 
   it("reports missing configuration", async () => {

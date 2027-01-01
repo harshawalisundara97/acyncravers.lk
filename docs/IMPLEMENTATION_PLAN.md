@@ -279,7 +279,7 @@ Size: S ≈ one sitting · M ≈ one or two · L = split before starting
 - **Scope:** in — `headers()` in `next.config.ts`: frame, nosniff, referrer, permissions, static CSP allowing Cloudinary + PayHere (P1, DEF-005). out — nonce CSP.
 - **Completion criteria:** SEC-013 passes; checkout (incl. PayHere redirect), uploads and sign-in show no CSP violations; builder unit-tested.
 - **Verification:** `npm test`, lint, typecheck, build; `curl -I`; browser console check.
-- **Status:** ☐ — needs owner decision D4 (Report-Only vs enforce).
+- **Status:** ◐ 2027-01-01 — `src/lib/security/headers.ts`. Frame, nosniff, referrer and permissions headers are enforced; the full CSP is Report-Only (D4 option a). Checked on a local production build: 14 pages, one harmless report (Zod). **Not verified:** PayHere and a real Cloudinary upload (no keys). Left: owner decides when to enforce.
 
 T-25 and T-26 are built: see their entry above.
 
@@ -315,7 +315,7 @@ T-29 is built: see its entry above.
 - **Scope:** in — folder → role map in `signImageUpload`, byte limit enforced server-side (P2, DEF-013). out — orphan cleanup job.
 - **Completion criteria:** SEC-021 passes; tests for each folder/role and oversize refusal.
 - **Verification:** `npm test`, lint, typecheck, build.
-- **Status:** ☐
+- **Status:** ◐ 2027-01-01 — role map in `limits.ts`; stored size checked on save (`stored-size.ts`) for every upload form. 802 unit and 58 database tests, E2E, lint, typecheck and build pass. **Not verified:** a real Cloudinary account (no keys).
 
 ### T-34 — UX polish
 - **Scope:** in — cart summary while problems exist + dropped-line notice (DEF-019), one Sri Lanka date formatter (DEF-020), live-vendor copy on `/become-a-vendor` (DEF-021), redirect signed-in users from sign-in/up (DEF-017) (P3). out — other copy changes.
