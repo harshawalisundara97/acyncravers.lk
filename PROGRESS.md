@@ -51,6 +51,7 @@ Plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) · Map: [docs/P
 - Partial: T-04, T-05, T-06, T-08, T-20, T-22 partial (awaiting Cloudinary keys), T-07 + T-11 + T-21 partial (awaiting PayHere sandbox keys), awaiting review/commit
 
 - T-24 security headers, T-33 upload limits, error pages and defect 5 (shop application keeps typed fields) built 2027-01-01, merged into `main` (PR 2).
+- Supabase demo site (separate from Production) built and working locally 2027-01-01; stopped there at the owner's request (no free Supabase place for a hosted one): [report](docs/testing/SUPABASE_DEMO_SETUP_REPORT.md).
 
 ## Completed
 - Planning + workflow docs — uncommitted

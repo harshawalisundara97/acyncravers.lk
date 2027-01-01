@@ -77,6 +77,7 @@
 | `public/` | Static assets |
 | `docs/` | Plan, requirements, this map, `LAUNCH_CHECKLIST.md` (Neon + Vercel + domain), `MARKETPLACE_*.md` (benchmark, roadmap, backlog) |
 | `e2e/` | Playwright E2E (T-15): `phase1.spec.ts`, `cloudinary-mock.ts` (browser-side upload mock), `e2e-env.mjs` (port, fake keys, E2E DB URL), `start-server.mjs` (recreate + migrate + seed the E2E DB, run `next dev`; log in `e2e/.output/`) |
+| `scripts/demo/`, `tests/demo/` | Separate demo site on its own Supabase database (`npm run demo:*`, settings in `.env.demo`): [report](testing/SUPABASE_DEMO_SETUP_REPORT.md) |
 
 ## Entry points
 - `src/app/layout.tsx` — root layout: fonts, forced `dark` class, header/footer shell.
