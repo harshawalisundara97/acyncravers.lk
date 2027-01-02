@@ -385,6 +385,14 @@ test("Phase 1: vendor onboarding to a shipped guest COD order", async ({ browser
     expect(sitemap).not.toContain("/orders");
   });
 
+  await test.step("pages that don't exist answer 404, real ones 200", async () => {
+    const status = async (path: string) => (await guest.request.get(path)).status();
+    for (const path of ["/shop/none", "/shop/e2e-glow-shop/none", "/categories/none", "/events/none", "/rentals/e2e-glow-shop/none"]) {
+      expect(await status(path), path).toBe(404);
+    }
+    expect(await status("/shop/e2e-glow-shop")).toBe(200);
+  });
+
   await test.step("screens fit a phone", async () => {
     for (const [page, path] of [
       [guest, `/orders/${encodeURIComponent(orderNumber)}`],

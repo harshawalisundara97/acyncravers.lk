@@ -77,6 +77,7 @@
 | `public/` | Static assets |
 | `docs/` | Plan, requirements, this map, `LAUNCH_CHECKLIST.md` (Neon + Vercel + domain), `MARKETPLACE_*.md` (benchmark, roadmap, backlog) |
 | `TASK.md`, `PROGRESS.md` | Task queue; current state and where to resume |
+| `AUDIT_LOG.md` | What was audited and tested, findings and their state |
 | `.claude/commands/` | `/idea`, `/continue` and its twin `/continue-work` |
 | `.github/` | Workflows `ci.yml`, `security.yml`, `deploy.yml` and the shared `actions/setup`; explained in `docs/CI_CD.md` |
 | `e2e/` | Playwright E2E (T-15): `phase1.spec.ts`, `cloudinary-mock.ts` (browser-side upload mock), `e2e-env.mjs` (port, fake keys, E2E DB URL), `start-server.mjs` (recreate + migrate + seed the E2E DB, run `next dev`; log in `e2e/.output/`) |
@@ -87,7 +88,7 @@
 - `src/app/error.tsx`, `src/app/global-error.tsx` — error pages (shared `src/components/layout/error-notice.tsx`).
 - `src/app/page.tsx` — home page (category links, Lost & Found banner, featured + new arrivals).
 - `src/auth.ts` — Auth.js instance (`auth`, `signIn`, `signOut`, `handlers`) with Prisma adapter + Credentials; `src/auth.config.ts` — DB-free shared config (JWT role callbacks, Google).
-- `src/proxy.ts` — Next 16 proxy: optimistic role redirects for `/admin/*`, `/vendor/*`, and sign-in for `/lost-found/new`, `/lost-found/mine`.
+- `src/proxy.ts` — Next 16 proxy: optimistic role redirects for `/admin/*`, `/vendor/*`, and sign-in for `/lost-found/new`, `/lost-found/mine`; 404 for storefront addresses with nothing public behind them (`src/lib/storefront/page-exists.ts`).
 - `src/app/api/auth/[...nextauth]/route.ts` — Auth.js route handler.
 
 ## Major modules

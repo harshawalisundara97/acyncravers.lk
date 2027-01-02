@@ -18,29 +18,15 @@ The only list of work for this project. Rules first, then the queue in order. St
 
 **Scope:** improvements a task needs belong to that task. Anything independent becomes a new task, and is not started.
 
+**Problems found while working** are queued here at once, without asking the owner; recording is not starting. First look for the same root cause in this file and in [AUDIT_LOG.md](AUDIT_LOG.md): update that task instead of adding a second one. Confirmed problem → READY, or BLOCKED if it waits for the owner. Not confirmed → READY (investigation), with the evidence. A new feature or a change of design → BACKLOG. Fields: title, what, evidence or steps, files, expected / actual, severity, priority, audit ID, dependencies, "Done when".
+
+**Severity** is the harm done, priority is when to fix it: CRITICAL → P0 · HIGH → P0 or P1 · MEDIUM → P1 or P2 · LOW → P2 or P3.
+
 **IDs:** highest `TASK-` number in this file plus one; never reused. "Was" is the older ID (`T-`, `O-`, `MP-`, `P0-1`, `DEF-`) used in commits and reports.
 
 **Public repository:** no secrets, no customer data, and no details of open security weaknesses.
 
 ## Queue: READY
-
-### TASK-002 — Update packages with published security advisories
-- **Status:** READY · **Priority:** P1 · **Depends on:** — · **Was:** part of remediation P3 "package updates"
-- **What:** On 2027-01-01 `npm audit --omit=dev` listed 9 packages: 1 critical (`cross-spawn`, Windows only), 4 high (`prisma`, `@prisma/config`, `effect`, `mysql2`) and 4 moderate (`shadcn` and its helpers). Take the compatible updates. Check whether `shadcn` can move to dev dependencies or must stay (its CSS may be imported). Look for a compatible fix for the Prisma group (newer 7.x, or `overrides`); the major upgrade is TASK-069.
-- **Why:** Keeps known weaknesses out of the release and turns the weekly package check green.
-- **Done when:** no critical advisory is left; each remaining high one is fixed, or written in [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) with why it cannot be reached here; lint, types, unit, database, build and browser tests pass; `npm ci` works.
-
-### TASK-003 — Bring the launch checklist up to date
-- **Status:** READY · **Priority:** P2 · **Depends on:** — · **Was:** T-36, DEF-018
-- **What:** [LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) says "Nothing here is done yet", but the site is on Vercel and Neon. Tick only what the repository or read-only checks prove; ask the owner about the rest. Names of settings only, never values.
-- **Why:** A wrong checklist can cause a bad release.
-- **Done when:** no line contradicts [remediation report](docs/testing/PRODUCTION_REMEDIATION_REPORT.md) or [DATABASE_RELEASE_PLAN.md](docs/DATABASE_RELEASE_PLAN.md); every tick has evidence or the owner's word.
-
-### TASK-004 — Return "404 not found" for pages that do not exist
-- **Status:** READY · **Priority:** P2 · **Depends on:** — · **Was:** T-31 (rest), DEF-015
-- **What:** Unknown shop, product, category, event and rental addresses show the not-found page but answer HTTP 200, because the lookup streams inside `<Suspense>`. Find out first whether the lookup can finish before the first `<Suspense>` with Cache Components on. Details: T-31 in [QA_FIX_PLAN.md](docs/QA_FIX_PLAN.md).
-- **Why:** Search engines and monitoring treat these as real pages.
-- **Done when:** the five page types answer 404 on a production build, and existing pages still answer 200 and build; or the limit is proven and recorded in [DECISIONS.md](docs/DECISIONS.md).
 
 ### TASK-005 — Keep what people chose when a form is refused
 - **Status:** READY · **Priority:** P2 · **Depends on:** — · **Was:** defect 6 (other forms)
@@ -48,11 +34,45 @@ The only list of work for this project. Rules first, then the queue in order. St
 - **Why:** A shop could publish, or price a coupon, differently from what it sees.
 - **Done when:** each form is tested with a refused save and keeps every field and drop-down; a test covers each form that needed a fix.
 
+### TASK-072 — Stop two bank slips being sent at the same moment
+- **Status:** READY · **Severity:** LOW · **Priority:** P2 · **Depends on:** — · **Audit:** AUD-009
+- **What:** `submitBankSlip` (`src/lib/subscriptions/actions.ts`) counts waiting slips before its transaction, so two requests sent together can both pass the check.
+- **Evidence:** seen by reading the code; not reproduced yet. Reproduce it first with a parallel test in `tests/db/`.
+- **Expected / actual:** one slip waits for approval at a time / two can wait, and approving both adds two paid months.
+- **Why:** An admin could credit one bank transfer twice.
+- **Done when:** of parallel submissions exactly one is saved, and a database test proves it.
+
 ### TASK-006 — Send signed-in people away from the sign-in pages
 - **Status:** READY · **Priority:** P3 · **Depends on:** — · **Was:** T-34 (rest), DEF-017
 - **What:** `/sign-in` and `/sign-up` never check the session. Inside `<Suspense>`, send a signed-in person to the safe callback address, or to their own area by role.
 - **Why:** Seeing a sign-in form while signed in is confusing.
 - **Done when:** signed-in customer, shop and admin are redirected; signed-out people see the form; unsafe callback addresses are ignored; tests cover it.
+
+### TASK-073 — Make the tests hold up on a busy computer
+- **Status:** READY · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-008
+- **What:** Two suites fail on time limits, not on faults. Browser test: the development server paused 25 s to compact its cache and sign-out passed the 60 s limit. `tests/db/password-reset.test.ts`: password hashing passed the 5 s limit while other suites ran.
+- **Expected / actual:** a failure means a fault / both passed when repeated alone.
+- **Options to check:** run the browser test on a production build (it took 29 seconds that way on 2027-01-01), and a longer limit for the hashing tests.
+- **Done when:** both suites pass three times in a row on the owner's computer, with no check removed or weakened.
+
+### TASK-074 — Find the source of the database driver warning
+- **Status:** READY (investigation) · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-009
+- **What:** The browser test's server log shows `Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0`.
+- **Evidence:** seen on 2027-01-02. Suspect, not confirmed: parallel queries inside one transaction, as in `src/lib/products/actions.ts`.
+- **Expected / actual:** no warning / one warning; nothing fails today with pg 8.
+- **Done when:** the source is known, and either fixed or recorded as belonging to a package.
+
+### TASK-075 — Let admin searches match words in any order
+- **Status:** READY · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-009
+- **What:** Admin lists such as products, rentals and Lost & Found match the whole text as one phrase. The shop's own search was fixed with `src/lib/search.ts`; use it here too.
+- **Expected / actual:** "stick neon" finds "Neon Glow Stick" / nothing is found.
+- **Done when:** every admin list with a search box finds words in any order, with a test.
+
+### TASK-077 — Verify the cart total and the "Sell with us" text
+- **Status:** READY · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-001 (DEF-019, DEF-021), AUD-004
+- **What:** Both were fixed on 2027-01-01 but checked only by types and build. Files: the cart summary and `/become-a-vendor`.
+- **Expected:** a cart with a problem item asks to fix it instead of showing LKR 0.00; a shop with a plan is not told to choose one.
+- **Done when:** both are seen working in a browser and covered by a test; fix what is not.
 
 ## Waiting: BLOCKED
 
@@ -64,7 +84,7 @@ The only list of work for this project. Rules first, then the queue in order. St
 
 ### TASK-008 — Create the Preview database and rehearse the release
 - **Status:** BLOCKED (owner: approval and Neon/Vercel access) · **Priority:** P0 · **Depends on:** — · **Was:** O-1, P0-4
-- **What:** Follow the Preview checklist in [DATABASE_RELEASE_PLAN.md](docs/DATABASE_RELEASE_PLAN.md). Also turn on Vercel protection for Preview and give it its own site address and secrets (O-1 in [QA_FIX_PLAN.md](docs/QA_FIX_PLAN.md)).
+- **What:** Follow the Preview checklist in [DATABASE_RELEASE_PLAN.md](docs/DATABASE_RELEASE_PLAN.md). Vercel login protection for Preview is already on. Give Preview its own site address and secrets (O-1 in [QA_FIX_PLAN.md](docs/QA_FIX_PLAN.md)).
 - **Why:** Nothing has been rehearsed on a hosted database yet.
 - **Done when:** every Preview box in the release plan is ticked; a Preview order does not appear in Production.
 
@@ -234,14 +254,18 @@ From the [marketplace benchmark](docs/MARKETPLACE_BENCHMARK_REPORT.md), in sugge
 | TASK-066 | Abandoned cart messages | Reminder about items left in the cart. | P3 | M | TASK-013, TASK-010 | [MP-41](docs/MARKETPLACE_FEATURE_BACKLOG.md#mp-41--abandoned-cart-messages) |
 | TASK-067 | Featured shops | Shop row on the home page. | P3 | S | TASK-042, TASK-049 | [MP-42](docs/MARKETPLACE_FEATURE_BACKLOG.md#mp-42--featured-shops) |
 | TASK-068 | Platform warehouse and delivery | We store and send stock. | P3 | XL | Company decision | [MP-43](docs/MARKETPLACE_FEATURE_BACKLOG.md#mp-43--platform-warehouse-and-delivery) |
-| TASK-069 | Move to Prisma 8 | Major upgrade; clears the Prisma advisories TASK-002 cannot. Done when all checks pass and a migration rehearsal shows no difference. | P3 | M | TASK-002, TASK-016 | remediation P3 |
+| TASK-069 | Move to Prisma 8 | Major upgrade; also lets the `overrides` in `package.json` go. Done when they are removed, `npm audit` is clean, all checks pass and a migration rehearsal shows no difference. | P3 | M | TASK-002, TASK-016 | remediation P3 |
 | TASK-070 | Clean up unused uploads | Remove stored pictures that were replaced or never saved. Done when unused files go after a safe delay and files in use are never touched. | P3 | M | TASK-009 | remediation P3 |
 | TASK-071 | Put the demo site online | The demo works locally; the owner's Supabase account has no free place. Done when section 9 of the [report](docs/testing/SUPABASE_DEMO_SETUP_REPORT.md) is complete. | P3 | S | A free Supabase place | Supabase demo |
+| TASK-076 | Search on the home page, and shorter filters on phones | The home page has no search box, and on phones the filters push results below the first screen. Done when both are decided and built, and results show on the first screen at 360 px. | P3 | S | — | AUD-003, [minor observations](docs/testing/E2E_MARKETPLACE_DEFECTS.md#minor-observations-low) |
 
 ## DONE
 
 | ID | Title | Date | Notes |
 |---|---|---|---|
+| TASK-004 | Answer "404 not found" for pages that do not exist | 2027-01-02 | Checked in `src/proxy.ts`; why: [DECISIONS.md](docs/DECISIONS.md). Shops, products, categories, events, rentals |
+| TASK-003 | Bring the launch checklist up to date | 2027-01-01 | Ticks rest on read-only lookups; anything unproven is open. [LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) |
+| TASK-002 | Update packages with published security advisories | 2027-01-01 | `npm audit` finds 0, development tools included. Prisma stays on 7; see `overrides` in [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
 | TASK-001 | Engineering workflow: queue, progress, commands, CI/CD | 2027-01-01 | Pipeline: [CI_CD.md](docs/CI_CD.md) |
 
 Built before this file existed: T-01 to T-27, T-29, T-31, T-33 to T-35, T-37, T-39 and MP-01 to MP-03. Status and what each left open: [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md). Open parts are queued above.

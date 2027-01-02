@@ -40,7 +40,7 @@
 | T-28 | Email verification | T-27, owner D3 | M | ☐ |
 | T-29 | Mobile header (360 px menu, 768 px overflow) | — | S | ☑ on `main` |
 | T-30 | Home CLS + self-hosted hero image | owner D6 | S | ☐ |
-| T-31 | SEO: robots, sitemap, noindex off-production, soft 404 | — | M | ◐ built 2027-01-01 (soft 404 left) |
+| T-31 | SEO: robots, sitemap, noindex off-production, soft 404 | — | M | ☑ 2027-01-02 (soft 404: TASK-004) |
 | T-32 | Booking/review cascade rules (migration) | owner D5 | M | ☐ |
 | T-33 | Upload signing scoped by role/folder + byte limit | — | S | ◐ on `main` (real Cloudinary unverified) |
 | T-34 | UX polish: cart summary, dates, vendor copy, sign-in redirect | — | S | ◐ built 2027-01-01 (sign-in redirect left) |

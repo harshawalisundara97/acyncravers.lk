@@ -249,7 +249,7 @@ Shared rules: Zod for all input; `requireRole`/`requireUser` from `@/lib/auth/gu
 | DEF-012 | LOW | T-32 | Open — cascades confirmed in schema |
 | DEF-013 | LOW | T-33 | Open — `signImageUpload` uses `requireUser` only |
 | DEF-014 | LOW | T-30 | Open — `cdn.21st.dev` URLs at `liquid-sculpture-hero.tsx:1113-1116` |
-| DEF-015 | LOW | T-31 | Open — known limitation; root cause TBD (investigate first) |
+| DEF-015 | LOW | T-31 | Fixed 2027-01-02 (TASK-004): checked in `src/proxy.ts` |
 | DEF-016 | LOW | T-31 | Open — no `robots.ts` / `sitemap.ts` |
 | DEF-017 | LOW | T-34 | Open — no session check on sign-in/up pages |
 | DEF-018 | INFO | T-36 | Open — CLAUDE.md, PROGRESS.md stale |
