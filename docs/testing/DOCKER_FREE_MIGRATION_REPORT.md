@@ -96,8 +96,9 @@ means connecting to Production. The migrations are plain SQL without extensions,
 
 ## 6. Test results
 
-One computer, 2027-01-02, Docker Desktop closed. No hosted database was contacted: attempts on one used pure functions,
-made-up connections, or Prisma's `--help` with an address that can't exist.
+One computer, 2027-01-02, Docker Desktop closed. No hosted database was contacted. In the first round, attempts on one
+ran the real commands with made-up `.invalid` addresses, which can't exist. In the second, they used pure functions,
+made-up connections, or Prisma's `--help` with such an address.
 
 **After the second round (the current code).** The suites that wipe a database ran on a temporary PostgreSQL 15.17
 server, removed afterwards. No existing database was migrated or reset.
