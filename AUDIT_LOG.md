@@ -30,7 +30,7 @@ Start here. Skip an area whose files have not changed since its last check: `git
 | Security headers | `src/lib/security`, `next.config.ts` | OPEN | AUD-004 | Content policy only reports: TASK-019 |
 | Packages | `package-lock.json` | FIXED | AUD-006 | Repeats weekly on GitHub once pushed |
 | Migrations | `prisma/migrations` | PASSED locally | AUD-004 | Hosted rehearsal: TASK-008 |
-| CI and deploy workflows | `.github/workflows` | UNVERIFIED | AUD-009 (documents only) | Not run on GitHub since they changed |
+| CI and deploy workflows | `.github/workflows` | UNVERIFIED | AUD-009 (documents only) | The checks and the package check passed on GitHub since they changed. The deploy workflow has never run |
 | Hosting settings and domain | Vercel, DNS | OPEN | AUD-007 | TASK-008 to TASK-012 |
 | Accessibility | `src/components` | UNVERIFIED | AUD-001, AUD-004 | Contrast and screen readers NOT INSPECTED |
 | Performance | — | OPEN | AUD-001 | TASK-022; load: TASK-023 |
@@ -48,7 +48,7 @@ Newest first. Entries before AUD-006 were written on 2027-01-02 from the linked 
 - **Found:** `--url`, and `--config` between the command words, went past the check; `db execute` was not covered; a tunnel looked local; `demo:reset` accepted a database without users. No database was harmed.
 - **Fixed and verified:** each has a regression test with made-up connections; a relay to a real local server is refused.
 - **Not closed:** another `--config` file typed by hand, and tools outside this project. Full list: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md#limits-what-is-not-protected).
-- **Not covered:** the check on GitHub's own servers, a hosted demo, and a real `demo:reset` since the change.
+- **Not covered:** a hosted demo, and a real `demo:reset` since the change. The check on GitHub's own servers passed later, on 2027-01-03 (`b47c9b0`).
 
 ### AUD-019 — Docker and local databases · COMPLETED
 - **Date, source:** 2027-01-02, `6bcc212` plus MIG-010 and TASK-081. **Task:** TASK-081. Detail: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md).
@@ -206,6 +206,8 @@ An old pass is history, not proof: it holds only while the source, packages and 
 
 | Date | Source | Suite (command) | Passed | Failed | Skipped | Notes |
 |---|---|---|---|---|---|---|
+| 2027-01-03 | `b47c9b0` | GitHub checks: database job, run again | 130 | 0 | 1 | Passed unchanged. Skipped: the relay test, which can't apply there |
+| 2027-01-03 | `b47c9b0` | GitHub checks: lint, types, unit, build, browser | All | 0 | 0 | 931 unit tests. The database job hung in its setup step and was stopped by its time limit before any test; cause unknown |
 | 2027-01-02 | + AUD-020 fixes | Browser (`npm run test:e2e`), demo journey | 2 | 0 | 0 | On a temporary server and a copy of the project; no existing database used |
 | 2027-01-02 | + AUD-020 fixes | Database (`npm run test:db`) | 131 | 0 | 0 | 2 new; temporary server |
 | 2027-01-02 | + AUD-020 fixes | Unit (`npm test`) | 931 | 0 | 0 | 89 files |
@@ -254,13 +256,13 @@ An old pass is history, not proof: it holds only while the source, packages and 
 | 2027-01-02 | TASK-004 state | Unit (`npm test`) | 834 | 0 | 0 | 83 files |
 | 2027-01-02 | TASK-004 state | Lint, types, `npm run build` | 3 | 0 | 0 | |
 | 2027-01-01 | `a378c90` + TASK-002 | All of the above, `npm ci`, `npm audit` | All | 0 | 0 | Unit 820, database 65, browser 1 |
-| 2027-01-01 | `cd20784` | GitHub checks | All | 0 | 0 | Last run on GitHub |
+| 2027-01-01 | `cd20784` | GitHub checks | All | 0 | 0 | |
 
 Older results are in the linked reports.
 
 ## 5. Recommended next audit steps
 
-1. After the next push: read the first GitHub run of the changed workflows.
+1. When the deploy workflow is first used: read that run.
 2. Booking journey from request to handover, never audited as a whole.
 3. Contrast and screen reader check of the shop, cart and checkout.
 4. With TASK-008: everything that needs a hosted database.

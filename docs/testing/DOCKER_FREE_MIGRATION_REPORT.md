@@ -1,6 +1,6 @@
 # Docker-free migration report
 
-Date: 2027-01-02. Based on `main` at `6bcc212` plus uncommitted work (MIG-010, then TASK-081).
+Date: 2027-01-02. Based on `main` at `6bcc212` plus the work now in `7770684` (MIG-010, then TASK-081).
 
 **Result: nothing on the owner's computer needs Docker for this project.** Development, tests, the demo, database
 commands and builds all ran with Docker Desktop closed. Production was not touched, and no Docker resource was
@@ -87,7 +87,7 @@ on port 55440. A review the same day found that this was **not** enough, althoug
 - **The server check** trusts the server's answer and would miss a tunnel whose own port happens to be the same number.
   Prisma connects again after the check, so a server swapped in between is not noticed.
 - **GitHub's checks** reach PostgreSQL through a container network, which is allowed only there (`GITHUB_ACTIONS` on
-  Linux). Tested with made-up values, not yet on GitHub.
+  Linux). It passed there on 2027-01-03. There, any server in Docker's private address range is trusted.
 - **A hosted Supabase demo** has never been tried. There, the safety of `demo:reset` rests on the last two table rows.
 - PostgreSQL in a local container is now refused, which is intended.
 
@@ -114,6 +114,10 @@ server, removed afterwards. No existing database was migrated or reset.
 | The existing demo: start, check, stop | Passed |
 | `demo:reset` without `--yes` | Refused |
 | `demo:reset` erasing and refilling | **Not run again.** Its new checks are tested with made-up connections |
+
+**On GitHub (`b47c9b0`, 2027-01-03).** All four jobs of the checks passed, with PostgreSQL 16: 931 unit tests, 130 database
+tests, the build and the browser journey. The relay test is skipped there, because GitHub's own database is reached through
+one. The database job first hung in its setup step and ran out of time before any test; run again unchanged, it passed. The cause is unknown, as GitHub kept no log.
 
 **After the first round.** Unit 907, database 129, both browser journeys, build, lint and types passed. So did a whole
 demo cycle with a real reset, a setup that fails halfway, and the development server (`/`, `/shop`, `/sign-in`, `/cart`,
@@ -145,12 +149,11 @@ Expect little: only the container's own data. Docker's total size belongs almost
 
 ## 10. Next steps
 
-1. Review and commit (owner's approval).
-2. Bring the development database up to date: `npx prisma migrate deploy`. It adds four migrations and erases nothing.
-3. Tell which PostgreSQL version Neon runs (TASK-082).
-4. Once the commit is made, decide about `.env.demo.old-docker`.
-5. Next time Docker is open for another reason, look for the container with
+1. Bring the development database up to date: `npx prisma migrate deploy`. It adds four migrations and erases nothing.
+2. Tell which PostgreSQL version Neon runs (TASK-082).
+3. Decide about `.env.demo.old-docker`.
+4. Next time Docker is open for another reason, look for the container with
    `docker ps -a --size --filter name=acyncravers-demo-db`. Removing it needs separate approval.
 
-**Rollback:** after the commit, `git revert` it. Before the commit, don't use `git restore`: it would erase this work.
+**Rollback:** `git revert` the commit `7770684`.
 The demo data is made by a script, so nothing is lost either way.

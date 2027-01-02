@@ -1,14 +1,14 @@
 # Progress
 
 > Where the work stands now. The queue is [TASK.md](TASK.md); the rules are in [CLAUDE.md](CLAUDE.md).
-> **Last updated:** 2027-01-02 · **Based on:** `ae89f8c` on `main`
+> **Last updated:** 2027-01-03 · **Based on:** `b47c9b0` on `main`
 
 ## Resume here
 
-**CURRENT TASK:** none in progress. TASK-081 (no Docker on this computer, safer database commands with [known limits](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md#limits-what-is-not-protected)) is finished and committed locally as `7770684`, not pushed: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md). No READY task is left.
+**CURRENT TASK:** none in progress. TASK-081 (no Docker on this computer, safer database commands with [known limits](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md#limits-what-is-not-protected)) is finished, and on GitHub as `7770684`: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md). No READY task is left.
 
 **NEXT ACTION**
-1. Run `git status -sb`. TASK-081 is in `7770684`, not yet on GitHub. Everything up to TASK-079 is in `ae89f8c`, on GitHub too. The limit of 4 unit test workers (`vitest.config.mts`) followed in `f915534`. Ask the owner before committing or pushing.
+1. Run `git status -sb`. Everything up to TASK-081 is on GitHub (`b47c9b0`). Ask the owner before committing or pushing.
 2. Ask the owner for one of the BLOCKED items, or to approve an idea from the BACKLOG.
 3. Check free disk space before builds: the computer's disk was full on 2027-01-02 and stopped one test run.
 
@@ -24,11 +24,11 @@
 
 ## Last verified checkpoint
 
-2027-01-02, `6bcc212` plus TASK-081 with the fixes of AUD-020: every check passes, with Docker closed. Not repeated since: a real `demo:reset`. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
+2027-01-02, `6bcc212` plus TASK-081 with the fixes of AUD-020: every check passes, with Docker closed. GitHub's checks passed on `b47c9b0` on 2027-01-03. Not repeated since: a real `demo:reset`. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
 
 The browser test builds the site itself and takes about a minute. Run it alone: the build needs the memory.
 
-Not verified: the workflows on GitHub since they changed (they run only after a push), and the deploy workflow as a whole (needs the setup in [CI_CD.md](docs/CI_CD.md)).
+Not verified: the deploy workflow as a whole (never run; needs the setup in [CI_CD.md](docs/CI_CD.md)).
 
 ## Milestones
 
