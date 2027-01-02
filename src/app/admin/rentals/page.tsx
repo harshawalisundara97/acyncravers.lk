@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { formatOrderDate, parsePage } from "@/lib/orders/rules";
 import { rentalHref } from "@/lib/rentals/rules";
+import { matchEveryWord } from "@/lib/search";
 import { formatLkr } from "@/lib/subscriptions/rules";
 
 export const metadata: Metadata = { title: "Rentals" };
@@ -41,10 +42,10 @@ async function Rentals({ searchParams }: { searchParams: PageProps<"/admin/renta
     ...(hiddenOnly ? { hiddenAt: { not: null } } : {}),
     ...(q
       ? {
-          OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { vendor: { shopName: { contains: q, mode: "insensitive" } } },
-          ],
+          AND: matchEveryWord<Prisma.RentalItemWhereInput>(q, (contains) => [
+            { name: contains },
+            { vendor: { shopName: contains } },
+          ]),
         }
       : {}),
   };

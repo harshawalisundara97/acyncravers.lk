@@ -1,15 +1,16 @@
 # Progress
 
 > Where the work stands now. The queue is [TASK.md](TASK.md); the rules are in [CLAUDE.md](CLAUDE.md).
-> **Last updated:** 2027-01-02 · **Based on:** `36bb91e` on `main`
+> **Last updated:** 2027-01-02 · **Based on:** `cdb8660` on `main`
 
 ## Resume here
 
-**CURRENT TASK:** none in progress. TASK-005 (forms keep their input) is finished.
+**CURRENT TASK:** none in progress. TASK-079 (admins find a phone number typed as 07…) is finished, and no READY task is left.
 
 **NEXT ACTION**
-1. Run `git status -sb`. TASK-005 is committed on this computer. The owner keeps the commits on this computer: do not push unless asked to.
-2. Start TASK-072 (two bank slips sent at the same moment).
+1. Run `git status -sb`. TASK-072, TASK-006, TASK-073 to TASK-075 and TASK-077 to TASK-079 are not committed: ask the owner before committing or pushing.
+2. Ask the owner for one of the BLOCKED items, or to approve an idea from the BACKLOG.
+3. Check free disk space before builds: the computer's disk was full on 2027-01-02 and stopped one test run.
 
 **Blocked on the owner:** see the BLOCKED part of [TASK.md](TASK.md). The first three are TASK-007 (owner item P0-1), TASK-008 (Preview database) and the slow outside items: domain, business registration, lawyer, Cloudinary, Notify.lk and Resend accounts.
 
@@ -23,9 +24,9 @@
 
 ## Last verified checkpoint
 
-2027-01-02, `36bb91e` plus TASK-005: every check run passes. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
+2027-01-02, `cdb8660` plus TASK-072, TASK-006, TASK-073, TASK-075 and TASK-077 to TASK-079: every check passes. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
 
-Run the browser and database tests alone: on a busy computer they can pass their time limits (TASK-073). The browser test takes 5 to 10 minutes.
+The browser test builds the site itself and takes about a minute. Run it alone: the build needs the memory.
 
 Not verified: the workflows on GitHub since they changed (they run only after a push), and the deploy workflow as a whole (needs the setup in [CI_CD.md](docs/CI_CD.md)).
 
@@ -33,7 +34,15 @@ Not verified: the workflows on GitHub since they changed (they run only after a 
 
 | Date | What | Commit |
 |---|---|---|
-| 2027-01-02 | TASK-005: forms keep what was typed and chosen when a save is refused | this commit |
+| 2027-01-02 | TASK-079: admins find a phone number however it is typed | not committed when written |
+| 2027-01-02 | TASK-078: card checkouts and slips sent together can no longer double or change a plan | not committed when written |
+| 2027-01-02 | TASK-077: cart total and "Sell with us" text verified and tested | not committed when written |
+| 2027-01-02 | TASK-075: admin searches find words in any order | not committed when written |
+| 2027-01-02 | TASK-074: the database driver warning comes from Prisma; recorded, no code change | not committed when written |
+| 2027-01-02 | TASK-073: browser test on a production build, fair time limit for database tests | not committed when written |
+| 2027-01-02 | TASK-006: signed-in people are sent on from the sign-in pages | not committed when written |
+| 2027-01-02 | TASK-072: only one bank slip can wait, even when several are sent together | not committed when written |
+| 2027-01-02 | TASK-005: forms keep what was typed and chosen when a save is refused | `cdb8660` |
 | 2027-01-02 | Audit log: coverage, findings and test results kept in the repository | `36bb91e` |
 | 2027-01-02 | TASK-004: real 404 for storefront pages that do not exist | `36bb91e` |
 | 2027-01-01 | TASK-003: launch checklist matches reality (documents only) | `36bb91e` |

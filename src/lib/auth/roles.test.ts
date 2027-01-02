@@ -42,7 +42,7 @@ describe("safeCallbackUrl", () => {
   });
 
   it("rejects external or malformed targets", () => {
-    for (const v of ["https://evil.example", "//evil.example", "/\\evil.example", "admin", "", null, 3]) {
+    for (const v of ["https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "/.//evil.example", "/a/..//evil.example", "/%2e//evil.example", "admin", "", null, 3]) {
       expect(safeCallbackUrl(v)).toBe("/");
     }
   });

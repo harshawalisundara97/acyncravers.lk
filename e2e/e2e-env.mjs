@@ -30,6 +30,7 @@ export function serverEnv() {
     NEXT_PUBLIC_SITE_URL: BASE_URL,
     SEED_ADMIN_EMAIL: ADMIN.email,
     SEED_ADMIN_PASSWORD: ADMIN.password,
+    AUTH_TRUST_HOST: "true", // a production server only accepts localhost when told to
     AUTH_SECRET: process.env.AUTH_SECRET || "e2e-auth-secret-not-real-0123456789",
     CLOUDINARY_CLOUD_NAME: CLOUDINARY.cloudName,
     CLOUDINARY_API_KEY: CLOUDINARY.apiKey,

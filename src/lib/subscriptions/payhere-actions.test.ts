@@ -5,15 +5,17 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/payhere/api", () => ({ cancelPayhereSubscription: vi.fn() }));
-vi.mock("@/lib/db", () => ({
-  db: {
+vi.mock("@/lib/db", () => {
+  const db = {
     vendor: { findUnique: vi.fn() },
     plan: { findFirst: vi.fn() },
     subscription: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     subscriptionPayment: { count: vi.fn() },
-    $transaction: vi.fn(),
-  },
-}));
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn((work: (tx: unknown) => unknown) => work(db)),
+  };
+  return { db };
+});
 
 const { requireRole } = await import("@/lib/auth/guards");
 const { db } = await import("@/lib/db");
@@ -160,16 +162,5 @@ describe("cancelAutoRenew", () => {
   it("errors when auto-renew is not on", async () => {
     expect(await actions.cancelAutoRenew()).toEqual({ error: "Auto-renew is not on." });
     expect(cancelPayhereSubscription).not.toHaveBeenCalled();
-  });
-});
-
-describe("submitBankSlip while auto-renewing", () => {
-  it("asks to turn auto-renew off first", async () => {
-    vi.mocked(db.subscription.findFirst).mockResolvedValue(liveSub({ method: "PAYHERE", payhereSubId: "420" }) as never);
-    const fd = new FormData();
-    fd.set("planId", "basic");
-    fd.set("slip", JSON.stringify({ publicId: "acyncravers/payment-slips/u1/s", version: 1, format: "jpg", signature: "a".repeat(40) }));
-    expect(await actions.submitBankSlip(undefined, fd)).toEqual({ error: expect.stringContaining("auto-renew") });
-    expect(db.$transaction).not.toHaveBeenCalled();
   });
 });

@@ -28,45 +28,7 @@ The only list of work for this project. Rules first, then the queue in order. St
 
 ## Queue: READY
 
-### TASK-072 — Stop two bank slips being sent at the same moment
-- **Status:** READY · **Severity:** LOW · **Priority:** P2 · **Depends on:** — · **Audit:** AUD-009
-- **What:** `submitBankSlip` (`src/lib/subscriptions/actions.ts`) counts waiting slips before its transaction, so two requests sent together can both pass the check.
-- **Evidence:** seen by reading the code; not reproduced yet. Reproduce it first with a parallel test in `tests/db/`.
-- **Expected / actual:** one slip waits for approval at a time / two can wait, and approving both adds two paid months.
-- **Why:** An admin could credit one bank transfer twice.
-- **Done when:** of parallel submissions exactly one is saved, and a database test proves it.
-
-### TASK-006 — Send signed-in people away from the sign-in pages
-- **Status:** READY · **Priority:** P3 · **Depends on:** — · **Was:** T-34 (rest), DEF-017
-- **What:** `/sign-in` and `/sign-up` never check the session. Inside `<Suspense>`, send a signed-in person to the safe callback address, or to their own area by role.
-- **Why:** Seeing a sign-in form while signed in is confusing.
-- **Done when:** signed-in customer, shop and admin are redirected; signed-out people see the form; unsafe callback addresses are ignored; tests cover it.
-
-### TASK-073 — Make the tests hold up on a busy computer
-- **Status:** READY · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-008
-- **What:** Two suites fail on time limits, not on faults. Browser test: the development server paused 25 s to compact its cache and sign-out passed the 60 s limit. `tests/db/password-reset.test.ts`: password hashing passed the 5 s limit while other suites ran.
-- **Expected / actual:** a failure means a fault / both passed when repeated alone.
-- **Options to check:** run the browser test on a production build (it took 29 seconds that way on 2027-01-01), and a longer limit for the hashing tests.
-- **Done when:** both suites pass three times in a row on the owner's computer, with no check removed or weakened.
-
-### TASK-074 — Find the source of the database driver warning
-- **Status:** READY (investigation) · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-009
-- **What:** The browser test's server log shows `Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0`.
-- **Evidence:** seen on 2027-01-02. Suspect, not confirmed: parallel queries inside one transaction, as in `src/lib/products/actions.ts`.
-- **Expected / actual:** no warning / one warning; nothing fails today with pg 8.
-- **Done when:** the source is known, and either fixed or recorded as belonging to a package.
-
-### TASK-075 — Let admin searches match words in any order
-- **Status:** READY · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-009
-- **What:** Admin lists such as products, rentals and Lost & Found match the whole text as one phrase. The shop's own search was fixed with `src/lib/search.ts`; use it here too.
-- **Expected / actual:** "stick neon" finds "Neon Glow Stick" / nothing is found.
-- **Done when:** every admin list with a search box finds words in any order, with a test.
-
-### TASK-077 — Verify the cart total and the "Sell with us" text
-- **Status:** READY · **Severity:** LOW · **Priority:** P3 · **Depends on:** — · **Audit:** AUD-001 (DEF-019, DEF-021), AUD-004
-- **What:** Both were fixed on 2027-01-01 but checked only by types and build. Files: the cart summary and `/become-a-vendor`.
-- **Expected:** a cart with a problem item asks to fix it instead of showing LKR 0.00; a shop with a plan is not told to choose one.
-- **Done when:** both are seen working in a browser and covered by a test; fix what is not.
+None. Every approved task left is waiting for the owner, below.
 
 ## Waiting: BLOCKED
 
@@ -252,11 +214,20 @@ From the [marketplace benchmark](docs/MARKETPLACE_BENCHMARK_REPORT.md), in sugge
 | TASK-070 | Clean up unused uploads | Remove stored pictures that were replaced or never saved. Done when unused files go after a safe delay and files in use are never touched. | P3 | M | TASK-009 | remediation P3 |
 | TASK-071 | Put the demo site online | The demo works locally; the owner's Supabase account has no free place. Done when section 9 of the [report](docs/testing/SUPABASE_DEMO_SETUP_REPORT.md) is complete. | P3 | S | A free Supabase place | Supabase demo |
 | TASK-076 | Search on the home page, and shorter filters on phones | The home page has no search box, and on phones the filters push results below the first screen. Done when both are decided and built, and results show on the first screen at 360 px. | P3 | S | — | AUD-003, [minor observations](docs/testing/E2E_MARKETPLACE_DEFECTS.md#minor-observations-low) |
+| TASK-080 | Say when saved cart items were dropped | A line with an impossible quantity in the browser's saved cart disappears without a message. The site never saves such a line, so only an edited browser store shows it; leaving it is reasonable. Done when it is decided, and built if wanted. | P3 | S | — | DEF-019, AUD-016 |
 
 ## DONE
 
 | ID | Title | Date | Notes |
 |---|---|---|---|
+| TASK-079 | Let admins find a phone number typed as 07… | 2027-01-02 | Orders and users; `phoneMatches` in `src/lib/search.ts`. AUD-018 |
+| TASK-078 | Check card checkouts started at the same moment | 2027-01-02 | The faults were real. Checkouts and slips now check and save under the same locks (`lockSubscriptionState`); `tests/db/card-checkout.test.ts`. AUD-017 |
+| TASK-077 | Verify the cart total and the "Sell with us" text | 2027-01-02 | Both were right; no app code changed. `cart-summary.test.tsx`, `tests/db/become-a-vendor.test.ts`. AUD-016. Left open: TASK-080 |
+| TASK-075 | Let admin searches match words in any order | 2027-01-02 | Products, rentals, Lost & Found, users, orders, reviews; `tests/db/admin-search.test.ts` renders the real pages. AUD-015 |
+| TASK-074 | Find the source of the database driver warning | 2027-01-02 | Prisma's own query runner, not our code; nothing to fix while `pg` stays on 8. [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md), AUD-014 |
+| TASK-073 | Make the tests hold up on a busy computer | 2027-01-02 | Browser test runs on a production build (about 1 minute); unit and database tests get 30 s each. AUD-013 |
+| TASK-006 | Send signed-in people away from the sign-in pages | 2027-01-02 | Done in `src/proxy.ts`, not in the page: why is in the note there. `src/proxy.test.ts`. AUD-012 |
+| TASK-072 | Stop two bank slips being sent at the same moment | 2027-01-02 | Checked and saved under the shop lock in `submitBankSlip`; `tests/db/bank-slips.test.ts`. AUD-011 |
 | TASK-005 | Keep what people chose when a form is refused | 2027-01-02 | Shared helper `src/components/ui/keep-input.ts`; `forms-keep-input.test.tsx` covers every form that was left. AUD-010 |
 | TASK-004 | Answer "404 not found" for pages that do not exist | 2027-01-02 | Checked in `src/proxy.ts`; why: [DECISIONS.md](docs/DECISIONS.md). Shops, products, categories, events, rentals |
 | TASK-003 | Bring the launch checklist up to date | 2027-01-01 | Ticks rest on read-only lookups; anything unproven is open. [LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) |

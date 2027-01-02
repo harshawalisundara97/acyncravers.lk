@@ -7,8 +7,9 @@ vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ requireRole: vi.fn() }));
 
 const tx = {
-  subscription: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-  subscriptionPayment: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() },
+  $queryRaw: vi.fn(),
+  subscription: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findFirst: vi.fn() },
+  subscriptionPayment: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), count: vi.fn() },
   plan: { create: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
   adminAuditLog: { create: vi.fn() },
 };
@@ -16,8 +17,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     vendor: { findUnique: vi.fn() },
     plan: { findFirst: vi.fn() },
-    subscription: { findFirst: vi.fn(), count: vi.fn() },
-    subscriptionPayment: { count: vi.fn() },
+    subscription: { count: vi.fn() },
     $transaction: vi.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
   },
 }));
@@ -58,8 +58,8 @@ beforeEach(() => {
   vi.mocked(requireRole).mockResolvedValue(vendorUser);
   vi.mocked(db.vendor.findUnique).mockResolvedValue({ id: "v1", status: "APPROVED" } as never);
   vi.mocked(db.plan.findFirst).mockResolvedValue(plan as never);
-  vi.mocked(db.subscription.findFirst).mockResolvedValue(null);
-  vi.mocked(db.subscriptionPayment.count).mockResolvedValue(0);
+  tx.subscription.findFirst.mockResolvedValue(null);
+  tx.subscriptionPayment.count.mockResolvedValue(0);
 });
 
 describe("submitBankSlip", () => {
@@ -81,7 +81,7 @@ describe("submitBankSlip", () => {
   });
 
   it("adds a renewal payment to a live subscription of the same plan", async () => {
-    vi.mocked(db.subscription.findFirst).mockResolvedValue({
+    tx.subscription.findFirst.mockResolvedValue({
       id: "s1",
       planId: "basic",
       status: "ACTIVE",
@@ -95,7 +95,7 @@ describe("submitBankSlip", () => {
   });
 
   it("expires a stale live subscription before starting a new one", async () => {
-    vi.mocked(db.subscription.findFirst).mockResolvedValue({
+    tx.subscription.findFirst.mockResolvedValue({
       id: "old",
       planId: "pro",
       status: "ACTIVE",
@@ -107,11 +107,21 @@ describe("submitBankSlip", () => {
   });
 
   it("blocks a second slip while one is under review", async () => {
-    vi.mocked(db.subscriptionPayment.count).mockResolvedValue(1);
+    tx.subscriptionPayment.count.mockResolvedValue(1);
     expect(await actions.submitBankSlip(undefined, slipForm())).toEqual({
       error: "A payment slip is already waiting for review.",
     });
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(tx.$queryRaw.mock.calls[0][0].join("?")).toMatch(/FROM "Vendor" WHERE id = \? FOR UPDATE/);
+    expect(tx.subscription.create).not.toHaveBeenCalled();
+    expect(tx.subscriptionPayment.create).not.toHaveBeenCalled();
+  });
+
+  it("asks to turn card auto-renew off first", async () => {
+    tx.subscription.findFirst.mockResolvedValue({
+      id: "s1", planId: "basic", status: "ACTIVE", method: "PAYHERE", payhereSubId: "420", currentPeriodEnd: new Date(Date.now() + 5 * DAY),
+    } as never);
+    expect(await actions.submitBankSlip(undefined, slipForm())).toEqual({ error: expect.stringContaining("auto-renew") });
+    expect(tx.subscriptionPayment.create).not.toHaveBeenCalled();
   });
 
   it("refuses a slip that is really larger than 5 MB", async () => {

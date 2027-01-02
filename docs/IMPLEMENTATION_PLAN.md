@@ -321,7 +321,7 @@ T-29 is built: see its entry above.
 - **Scope:** in — cart summary while problems exist + dropped-line notice (DEF-019), one Sri Lanka date formatter (DEF-020), live-vendor copy on `/become-a-vendor` (DEF-021), redirect signed-in users from sign-in/up (DEF-017) (P3). out — other copy changes.
 - **Completion criteria:** CART-009, VEN-005 ("31 Dec 2026"), VEN-006, AUTH-008 pass; CART-008/CHK-003 still block checkout.
 - **Verification:** `npm test`, lint, typecheck, build; browser check.
-- **Status:** ◐ cart total, dates (`src/lib/dates.ts`) and shop copy built 2027-01-01. Left: signed-in people can still open the sign-in page (DEF-017).
+- **Status:** ☑ cart total, dates (`src/lib/dates.ts`) and shop copy built 2027-01-01; sign-in redirect 2027-01-02 (TASK-006). Verified in a browser 2027-01-02 (TASK-077). Not built: the dropped-line notice (TASK-080).
 
 ### T-35 — Accessibility: skip link + heading order
 - **Scope:** in — skip link to `<main id="main">`, h2 above product grids (P3, DEF-022). out — contrast audit (O-5).

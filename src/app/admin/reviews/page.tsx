@@ -8,6 +8,7 @@ import { parseOption, parseSearch } from "@/lib/admin/rules";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { formatOrderDate, parsePage } from "@/lib/orders/rules";
+import { matchEveryWord } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Reviews" };
 
@@ -43,12 +44,12 @@ async function Reviews({ searchParams }: { searchParams: PageProps<"/admin/revie
     ...(rating ? { rating: Number(rating) } : {}),
     ...(q
       ? {
-          OR: [
-            { comment: { contains: q, mode: "insensitive" } },
-            { product: { name: { contains: q, mode: "insensitive" } } },
-            { vendor: { shopName: { contains: q, mode: "insensitive" } } },
-            { customer: { email: { contains: q, mode: "insensitive" } } },
-          ],
+          AND: matchEveryWord<Prisma.ReviewWhereInput>(q, (contains) => [
+            { comment: contains },
+            { product: { name: contains } },
+            { vendor: { shopName: contains } },
+            { customer: { email: contains } },
+          ]),
         }
       : {}),
   };

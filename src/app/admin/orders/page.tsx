@@ -7,6 +7,7 @@ import { parseOption, parseSearch } from "@/lib/admin/rules";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { formatOrderDate, parsePage, payableTotals, STATUS_LABEL, STATUS_TONE } from "@/lib/orders/rules";
+import { matchEveryWord, phoneMatches } from "@/lib/search";
 import { formatLkr } from "@/lib/subscriptions/rules";
 
 export const metadata: Metadata = { title: "Orders" };
@@ -39,11 +40,11 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
     ...(openOnly ? { vendorOrders: { some: { status: { in: [...OPEN] } } } } : {}),
     ...(q
       ? {
-          OR: [
-            { orderNumber: { contains: q, mode: "insensitive" } },
-            { shippingName: { contains: q, mode: "insensitive" } },
-            { shippingPhone: { contains: q } },
-          ],
+          AND: matchEveryWord<Prisma.OrderWhereInput>(q, (contains) => [
+            { orderNumber: contains },
+            { shippingName: contains },
+            ...phoneMatches(contains).map((shippingPhone) => ({ shippingPhone })),
+          ]),
         }
       : {}),
   };

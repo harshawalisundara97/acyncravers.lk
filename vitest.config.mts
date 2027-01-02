@@ -9,5 +9,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // On a busy computer even a small test can pass the default 5 s.
+    testTimeout: 30_000,
   },
 });

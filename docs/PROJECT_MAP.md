@@ -10,7 +10,7 @@
 | `src/components/layout/` | Site shell: header, footer, nav links |
 | `src/components/ui/` | shadcn/ui components (added with `npx shadcn@latest add <name>`) |
 | `src/lib/` | Shared helpers (`utils.ts` re-exports `cn`; `db.ts` Prisma client singleton) |
-| `src/lib/auth/` | Auth helpers: `roles.ts` (protected prefixes, access check, safe callback URL), `guards.ts` (`requireRole`, server-only), `actions.ts` (sign in/up/out server actions), `schemas.ts` (Zod), `password.ts` (bcrypt), `credentials.ts` (password check + sign-in limit), `password-reset.ts` (server-only: reset links, T-27) |
+| `src/lib/auth/` | Auth helpers: `roles.ts` (protected prefixes, access check, safe callback URL), `guards.ts` (`requireRole`, server-only), `session-user.ts` (the account behind a session, shared with the proxy), `actions.ts` (sign in/up/out server actions), `schemas.ts` (Zod), `password.ts` (bcrypt), `credentials.ts` (password check + sign-in limit), `password-reset.ts` (server-only: reset links, T-27) |
 | `src/lib/rate-limit/` | Attempt limits (T-25): `rules.ts` (pure: limits, visitor address, hashed key), `server.ts` (`takeAttempt`, `clearAttempts`, daily purge) |
 | `src/lib/search.ts`, `src/lib/dates.ts`, `src/lib/seo.ts` | Shared pure helpers: every search word must match; dates in Sri Lanka time; which copy of the site search engines may list |
 | `src/app/robots.ts`, `src/app/sitemap.ts` | `/robots.txt` and `/sitemap.xml` (paths from `listSitemapPaths` in `src/lib/storefront/queries.ts`) |
@@ -80,7 +80,7 @@
 | `AUDIT_LOG.md` | What was audited and tested, findings and their state |
 | `.claude/commands/` | `/idea`, `/continue` and its twin `/continue-work` |
 | `.github/` | Workflows `ci.yml`, `security.yml`, `deploy.yml` and the shared `actions/setup`; explained in `docs/CI_CD.md` |
-| `e2e/` | Playwright E2E (T-15): `phase1.spec.ts`, `cloudinary-mock.ts` (browser-side upload mock), `e2e-env.mjs` (port, fake keys, E2E DB URL), `start-server.mjs` (recreate + migrate + seed the E2E DB, run `next dev`; log in `e2e/.output/`) |
+| `e2e/` | Playwright E2E (T-15): `phase1.spec.ts`, `cloudinary-mock.ts` (browser-side upload mock), `e2e-env.mjs` (port, fake keys, E2E DB URL), `start-server.mjs` (recreate + migrate + seed the E2E DB, build the site and run it; log in `e2e/.output/`) |
 | `scripts/demo/`, `tests/demo/` | Separate demo site on its own Supabase database (`npm run demo:*`, settings in `.env.demo`): [report](testing/SUPABASE_DEMO_SETUP_REPORT.md) |
 
 ## Entry points
@@ -88,7 +88,7 @@
 - `src/app/error.tsx`, `src/app/global-error.tsx` — error pages (shared `src/components/layout/error-notice.tsx`).
 - `src/app/page.tsx` — home page (category links, Lost & Found banner, featured + new arrivals).
 - `src/auth.ts` — Auth.js instance (`auth`, `signIn`, `signOut`, `handlers`) with Prisma adapter + Credentials; `src/auth.config.ts` — DB-free shared config (JWT role callbacks, Google).
-- `src/proxy.ts` — Next 16 proxy: optimistic role redirects for `/admin/*`, `/vendor/*`, and sign-in for `/lost-found/new`, `/lost-found/mine`; 404 for storefront addresses with nothing public behind them (`src/lib/storefront/page-exists.ts`).
+- `src/proxy.ts` — Next 16 proxy: optimistic role redirects for `/admin/*`, `/vendor/*`, and sign-in for `/lost-found/new`, `/lost-found/mine`; sends signed-in people on from `/sign-in` and `/sign-up`; 404 for storefront addresses with nothing public behind them (`src/lib/storefront/page-exists.ts`).
 - `src/app/api/auth/[...nextauth]/route.ts` — Auth.js route handler.
 
 ## Major modules

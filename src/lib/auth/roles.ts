@@ -25,12 +25,19 @@ export function checkAccess(role: Role | null | undefined, allowed: Role[]): Acc
   return allowed.includes(role) ? "ok" : "forbidden";
 }
 
+const BASE = "http://site.invalid";
+
 /** Only same-origin relative paths; anything else falls back to `/` (prevents open redirects). */
 export function safeCallbackUrl(value: unknown): string {
   if (typeof value !== "string") return "/";
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/";
-  return value;
+  if (!value.startsWith("/") || !URL.canParse(value, BASE)) return "/";
+  // Judged the way a browser reads it: it drops tabs and resolves dots, so "/.//evil.example" would leave the site.
+  const url = new URL(value, BASE);
+  return url.origin === BASE && !url.pathname.startsWith("//") ? value : "/";
 }
+
+/** Where a signed-in person goes when no other page was asked for. */
+export const homePath = (role: Role): string => ({ ADMIN: "/admin", VENDOR: "/vendor", CUSTOMER: "/" })[role];
 
 export function signInPath(callbackUrl?: string): string {
   const target = safeCallbackUrl(callbackUrl);

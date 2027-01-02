@@ -7,6 +7,7 @@ import { parseOption, parseSearch } from "@/lib/admin/rules";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { formatOrderDate, parsePage } from "@/lib/orders/rules";
+import { matchEveryWord, phoneMatches } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Users" };
 
@@ -36,11 +37,11 @@ async function Users({ searchParams }: { searchParams: PageProps<"/admin/users">
     ...(role ? { role } : {}),
     ...(q
       ? {
-          OR: [
-            { email: { contains: q, mode: "insensitive" } },
-            { name: { contains: q, mode: "insensitive" } },
-            { phone: { contains: q } },
-          ],
+          AND: matchEveryWord<Prisma.UserWhereInput>(q, (contains) => [
+            { email: contains },
+            { name: contains },
+            ...phoneMatches(contains).map((phone) => ({ phone })),
+          ]),
         }
       : {}),
   };

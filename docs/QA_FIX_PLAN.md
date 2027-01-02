@@ -251,11 +251,11 @@ Shared rules: Zod for all input; `requireRole`/`requireUser` from `@/lib/auth/gu
 | DEF-014 | LOW | T-30 | Open — `cdn.21st.dev` URLs at `liquid-sculpture-hero.tsx:1113-1116` |
 | DEF-015 | LOW | T-31 | Fixed 2027-01-02 (TASK-004): checked in `src/proxy.ts` |
 | DEF-016 | LOW | T-31 | Open — no `robots.ts` / `sitemap.ts` |
-| DEF-017 | LOW | T-34 | Open — no session check on sign-in/up pages |
+| DEF-017 | LOW | T-34 | Fixed 2027-01-02 (TASK-006) |
 | DEF-018 | INFO | T-36 | Open — CLAUDE.md, PROGRESS.md stale |
-| DEF-019 | LOW | T-34 | Open — root cause confirmed |
+| DEF-019 | LOW | T-34 | Total fixed, verified 2027-01-02 (TASK-077); notice for dropped lines not built (TASK-080) |
 | DEF-020 | LOW | T-34 | Open — root cause confirmed (reproduced) |
-| DEF-021 | LOW | T-34 | Open — root cause confirmed |
+| DEF-021 | LOW | T-34 | Fixed, verified 2027-01-02 (TASK-077) |
 | DEF-022 | LOW | T-35 | Open — confirmed |
 | DEF-023 | MEDIUM | T-29 | Open — root cause confirmed |
 | §M blocked areas | — | O-5 | Needs O-1 + O-2 |

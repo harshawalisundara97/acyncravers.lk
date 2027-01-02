@@ -20,7 +20,7 @@ Package manager: npm.
 | Dev | `npm run dev` (http://localhost:3000) |
 | Test (all / targeted) | `npm test` / `npx vitest run <path>` |
 | DB tests (real Postgres, wipes the local `acyncravers_test` DB) | `npm run test:db` |
-| E2E (own dev server :3100, wipes the `acyncravers_e2e` DB) | `npm run test:e2e` |
+| E2E (builds the site, runs it on :3100, wipes the `acyncravers_e2e` DB) | `npm run test:e2e` |
 | Lint / typecheck | `npm run lint` / `npm run typecheck` |
 | Build | `npm run build` |
 | DB migrate (dev) / seed / Studio | `npm run db:migrate` / `npm run db:seed` / `npm run db:studio` |

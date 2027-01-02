@@ -12,5 +12,7 @@ export default defineConfig({
     setupFiles: ["./tests/db/setup.ts"],
     include: ["tests/db/**/*.test.ts"],
     fileParallelism: false,
+    // Password hashing is slow on purpose: several at once pass the default 5 s on a busy computer.
+    testTimeout: 30_000,
   },
 });

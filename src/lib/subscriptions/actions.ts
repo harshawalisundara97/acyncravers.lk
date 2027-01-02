@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { Prisma } from "@/generated/prisma/client";
 import { recordAudit } from "@/lib/admin/audit";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
@@ -8,6 +9,7 @@ import { cancelPayhereSubscription } from "@/lib/payhere/api";
 import { getCardCheckoutConfig, getPayhereConfig, notifyUrl, siteUrl } from "@/lib/payhere/config";
 import { checkoutHash, formatAmount } from "@/lib/payhere/hash";
 import { isAutoRenewing, payhereGate, payhereOrderId } from "./payhere";
+import { lockVendorRow } from "./lock";
 import { LIVE_STATUSES, paidPeriod, slipGate } from "./rules";
 import { bankSlipSchema, idSchema, payhereCheckoutSchema, planSchema, rejectPaymentSchema } from "./schemas";
 import { verifySlip } from "./server";
@@ -18,6 +20,19 @@ class Conflict extends Error {}
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002";
+}
+
+/**
+ * The shop's newest subscription and whether a slip waits for review, read under locks held until the transaction
+ * ends. The shop lock stops checkouts and slips sent together from all passing the same check; the subscription
+ * lock waits for a payment being confirmed (`applyPayhereNotify`, `verifyPayment`), so a plan just paid is seen.
+ */
+async function lockSubscriptionState(tx: Prisma.TransactionClient, vendorId: string) {
+  await lockVendorRow(tx, vendorId);
+  await tx.$queryRaw`SELECT id FROM "Subscription" WHERE "vendorId" = ${vendorId} ORDER BY "createdAt" DESC LIMIT 1 FOR UPDATE`;
+  const pending = await tx.subscriptionPayment.count({ where: { status: "PENDING", subscription: { vendorId } } });
+  const latest = await tx.subscription.findFirst({ where: { vendorId }, orderBy: { createdAt: "desc" } });
+  return { latest, hasPendingPayment: pending > 0 };
 }
 
 function parseJson(raw: FormDataEntryValue | null): unknown {
@@ -117,22 +132,18 @@ export async function submitBankSlip(_prev: FormState, formData: FormData): Prom
   const plan = await db.plan.findFirst({ where: { id: parsed.data.planId, isActive: true } });
   if (!plan) return { error: "That plan is not available." };
 
-  const now = new Date();
-  const [latest, pending] = await Promise.all([
-    db.subscription.findFirst({ where: { vendorId: vendor.id }, orderBy: { createdAt: "desc" } }),
-    db.subscriptionPayment.count({ where: { status: "PENDING", subscription: { vendorId: vendor.id } } }),
-  ]);
-  const gate = slipGate(latest, plan.id, pending > 0, now);
-  if (!gate.ok) return { error: gate.error };
-  if (gate.mode === "renew" && latest && isAutoRenewing(latest)) {
-    return { error: "Your plan renews by card automatically. Turn off auto-renew first to pay by bank transfer." };
-  }
-
   const slip = await verifySlip(parsed.data.slip, user.id);
   if (!slip.ok) return { error: slip.error };
 
   const payment = { amountCents: plan.priceCents, slipUrl: slip.ref };
-  await db.$transaction(async (tx) => {
+  const error = await db.$transaction(async (tx) => {
+    const { latest, hasPendingPayment } = await lockSubscriptionState(tx, vendor.id);
+    const gate = slipGate(latest, plan.id, hasPendingPayment, new Date());
+    if (!gate.ok) return gate.error;
+    if (gate.mode === "renew" && latest && isAutoRenewing(latest)) {
+      return "Your plan renews by card automatically. Turn off auto-renew first to pay by bank transfer.";
+    }
+
     if (gate.mode === "new") {
       // A stale live subscription the daily job hasn't expired yet.
       if (latest && (LIVE_STATUSES as readonly string[]).includes(latest.status)) {
@@ -141,14 +152,16 @@ export async function submitBankSlip(_prev: FormState, formData: FormData): Prom
       await tx.subscription.create({
         data: { vendorId: vendor.id, planId: plan.id, method: "BANK", payments: { create: payment } },
       });
-      return;
+      return null;
     }
     const sub = latest!;
     if (gate.mode === "reuse") {
       await tx.subscription.update({ where: { id: sub.id }, data: { planId: plan.id, method: "BANK" } });
     }
     await tx.subscriptionPayment.create({ data: { ...payment, subscriptionId: sub.id } });
+    return null;
   });
+  if (error) return { error };
 
   refresh();
   return { ok: true };
@@ -256,26 +269,22 @@ export async function startPayhereCheckout(formData: FormData): Promise<PayhereC
   if (plan.priceCents <= 0) return { error: "This plan can't be paid by card." };
 
   const now = new Date();
-  const [latest, pending] = await Promise.all([
-    db.subscription.findFirst({ where: { vendorId: vendor.id }, orderBy: { createdAt: "desc" } }),
-    db.subscriptionPayment.count({ where: { status: "PENDING", subscription: { vendorId: vendor.id } } }),
-  ]);
-  const gate = payhereGate(latest, plan.id, pending > 0, now);
-  if (!gate.ok) return { error: gate.error };
+  const target = await db.$transaction(async (tx): Promise<{ id: string } | { error: string }> => {
+    const { latest, hasPendingPayment } = await lockSubscriptionState(tx, vendor.id);
+    const gate = payhereGate(latest, plan.id, hasPendingPayment, now);
+    if (!gate.ok) return { error: gate.error };
+    if (gate.mode === "new") {
+      return tx.subscription.create({ data: { vendorId: vendor.id, planId: plan.id, method: "PAYHERE" } });
+    }
+    if (gate.mode === "reuse") {
+      await tx.subscription.update({ where: { id: latest!.id }, data: { planId: plan.id, method: "PAYHERE" } });
+    }
+    // "renew": a live plan paid by slip switches to PayHere when the first charge is confirmed.
+    return latest!;
+  });
+  if ("error" in target) return target;
 
-  let subscriptionId: string;
-  if (gate.mode === "new") {
-    const sub = await db.subscription.create({ data: { vendorId: vendor.id, planId: plan.id, method: "PAYHERE" } });
-    subscriptionId = sub.id;
-  } else if (gate.mode === "reuse") {
-    await db.subscription.update({ where: { id: latest!.id }, data: { planId: plan.id, method: "PAYHERE" } });
-    subscriptionId = latest!.id;
-  } else {
-    // Live plan paid by slip: it switches to PayHere when the first charge is confirmed.
-    subscriptionId = latest!.id;
-  }
-
-  const orderId = payhereOrderId(subscriptionId, now);
+  const orderId = payhereOrderId(target.id, now);
   const amount = formatAmount(plan.priceCents);
   const name = splitName(user.name, vendor.shopName);
   const back = `${siteUrl()}/vendor/subscription`;

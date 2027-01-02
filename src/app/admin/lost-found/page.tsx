@@ -10,6 +10,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { CATEGORY_LABEL, formatDay, POST_STATUS_LABEL } from "@/lib/lost-found/rules";
 import { formatOrderDate, parsePage } from "@/lib/orders/rules";
+import { matchEveryWord } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Lost & Found posts" };
 
@@ -42,12 +43,12 @@ async function Posts({ searchParams }: { searchParams: PageProps<"/admin/lost-fo
     ...(hiddenOnly ? { hiddenAt: { not: null } } : {}),
     ...(q
       ? {
-          OR: [
-            { title: { contains: q, mode: "insensitive" } },
-            { description: { contains: q, mode: "insensitive" } },
-            { eventName: { contains: q, mode: "insensitive" } },
-            { user: { email: { contains: q, mode: "insensitive" } } },
-          ],
+          AND: matchEveryWord<Prisma.LostFoundPostWhereInput>(q, (contains) => [
+            { title: contains },
+            { description: contains },
+            { eventName: contains },
+            { user: { email: contains } },
+          ]),
         }
       : {}),
   };

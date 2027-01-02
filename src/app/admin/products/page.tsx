@@ -7,6 +7,7 @@ import { parseSearch } from "@/lib/admin/rules";
 import { requireRole } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { formatOrderDate, parsePage } from "@/lib/orders/rules";
+import { matchEveryWord } from "@/lib/search";
 import { formatLkr } from "@/lib/subscriptions/rules";
 
 export const metadata: Metadata = { title: "Products" };
@@ -40,10 +41,10 @@ async function Products({ searchParams }: { searchParams: PageProps<"/admin/prod
     ...(hiddenOnly ? { hiddenAt: { not: null } } : {}),
     ...(q
       ? {
-          OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { vendor: { shopName: { contains: q, mode: "insensitive" } } },
-          ],
+          AND: matchEveryWord<Prisma.ProductWhereInput>(q, (contains) => [
+            { name: contains },
+            { vendor: { shopName: contains } },
+          ]),
         }
       : {}),
   };
