@@ -4,9 +4,11 @@
 import { execSync, spawn } from "node:child_process";
 import { createWriteStream, mkdirSync } from "node:fs";
 import pg from "pg";
+import { assertLocalServer } from "../src/lib/local-server.mjs";
 import { E2E_PORT, SERVER_LOG, e2eDatabaseUrl, serverEnv } from "./e2e-env.mjs";
 
 const dbUrl = new URL(e2eDatabaseUrl());
+await assertLocalServer(dbUrl.toString());
 const dbName = dbUrl.pathname.slice(1);
 const admin = new URL(dbUrl);
 admin.pathname = "/postgres";

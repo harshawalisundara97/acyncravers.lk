@@ -2,6 +2,8 @@
 node_modules
 .next
 .next-e2e
+.next-demo
+.pgdata-demo
 coverage
 e2e/.output
 test-results

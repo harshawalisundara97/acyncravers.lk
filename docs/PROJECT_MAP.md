@@ -81,7 +81,8 @@
 | `.claude/commands/` | `/idea`, `/continue` and its twin `/continue-work` |
 | `.github/` | Workflows `ci.yml`, `security.yml`, `deploy.yml` and the shared `actions/setup`; explained in `docs/CI_CD.md` |
 | `e2e/` | Playwright E2E (T-15): `phase1.spec.ts`, `cloudinary-mock.ts` (browser-side upload mock), `e2e-env.mjs` (port, fake keys, E2E DB URL), `start-server.mjs` (recreate + migrate + seed the E2E DB, build the site and run it; log in `e2e/.output/`) |
-| `scripts/demo/`, `tests/demo/` | Separate demo site on its own Supabase database (`npm run demo:*`, settings in `.env.demo`): [report](testing/SUPABASE_DEMO_SETUP_REPORT.md) |
+| `src/lib/local-database.mjs`, `local-server.mjs`, `demo-reset.ts` | Checks before a command erases a database: address and Prisma command, server on this computer, demo reset |
+| `scripts/demo/`, `tests/demo/` | Separate demo site on its own database, native here or on Supabase (`npm run demo:*`, settings in `.env.demo`): [report](testing/SUPABASE_DEMO_SETUP_REPORT.md) |
 
 ## Entry points
 - `src/app/layout.tsx` — root layout: fonts, forced `dark` class, header/footer shell.

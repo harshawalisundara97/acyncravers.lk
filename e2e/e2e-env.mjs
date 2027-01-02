@@ -1,5 +1,6 @@
 // Shared E2E settings (Playwright config, server bootstrap, specs). Test-only values — nothing here is a real secret.
 import "dotenv/config";
+import { erasableDatabaseUrl } from "../src/lib/local-database.mjs";
 
 export const E2E_PORT = 3100;
 export const BASE_URL = `http://localhost:${E2E_PORT}`;
@@ -13,13 +14,11 @@ export const CLOUDINARY = { cloudName: "e2e-cloud", apiKey: "e2e-key", apiSecret
 
 /** Dedicated E2E database (wiped on every run): E2E_DATABASE_URL, or DATABASE_URL with the db renamed. */
 export function e2eDatabaseUrl() {
-  const raw = process.env.E2E_DATABASE_URL ?? process.env.DATABASE_URL;
-  if (!raw) throw new Error("Set DATABASE_URL (or E2E_DATABASE_URL) in .env");
-  const url = new URL(raw);
-  if (!process.env.E2E_DATABASE_URL) url.pathname = "/acyncravers_e2e";
-  const name = url.pathname.slice(1);
-  if (!name.endsWith("_e2e")) throw new Error(`Refusing to use "${name}" for E2E: the name must end with _e2e (it is wiped).`);
-  return url.toString();
+  const own = process.env.E2E_DATABASE_URL;
+  if (own) return erasableDatabaseUrl(own, "e2e");
+  const url = new URL(erasableDatabaseUrl(process.env.DATABASE_URL, "development"));
+  url.pathname = "/acyncravers_e2e";
+  return erasableDatabaseUrl(url.toString(), "e2e");
 }
 
 /** Env for the E2E Next.js server; overrides .env (process env wins). */

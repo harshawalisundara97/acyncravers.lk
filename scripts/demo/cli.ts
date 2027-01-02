@@ -1,23 +1,81 @@
 // Runs the demo site against its own database (docs/testing/SUPABASE_DEMO_SETUP_REPORT.md).
 //
-//   npm run demo:setup-local   a Supabase database on this computer + .env.demo (needs Docker; refuses to replace .env.demo)
+//   npm run demo:setup-local   a native PostgreSQL database in this project + .env.demo (no Docker; refuses to replace .env.demo)
+//   npm run demo:db-up         start that database if it is stopped
+//   npm run demo:db-down       stop that database when you are done
 //   npm run demo:check         shows the target and whether it is safe to use; writes nothing
 //   npm run demo:migrate       creates the tables and locks Supabase's web API out of them
 //   npm run demo:seed          adds the made-up shops, people and orders, once
 //   npm run demo:reset -- --yes   erases the demo database's rows and adds the demo data again
+//                              (a hosted one also needs --confirm-db <project ref>)
 //   npm run demo:build / demo:start   builds and runs the site on NEXT_PUBLIC_SITE_URL
 //   npm run demo:test          browser journey on the built demo; leaves test rows behind (then demo:reset)
 //
 // Every command reads .env.demo only and refuses to run unless it points at the database named in DEMO_DATABASE.
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parse } from "dotenv";
 import pg from "pg";
 import { demoProblems, isDemoSite } from "../../src/lib/demo";
+import { assertDemoErasable, assertOwnDemoServer, isLocalDemo, localDemoProblems } from "../../src/lib/demo-reset";
+import { ADMIN_EMAIL } from "./data";
 
 const FILE = ".env.demo";
-const LOCAL = { container: "acyncravers-demo-db", port: 55440, image: "public.ecr.aws/supabase/postgres:15.20.0.004" };
+const LOCAL = { port: 55440, dataDir: ".pgdata-demo" };
+const LOCAL_ID = `local:${LOCAL.port}/postgres`;
+
+/** Full path to a PostgreSQL 15 program (initdb, pg_ctl, psql, pg_isready). */
+function pgBin(name: string): string {
+  const dirs = [process.env.DEMO_PG_BINDIR, "/opt/homebrew/opt/postgresql@15/bin", "/usr/local/opt/postgresql@15/bin"].filter((d): d is string => Boolean(d));
+  for (const dir of dirs) {
+    const file = join(dir, name);
+    if (existsSync(file)) return file;
+  }
+  throw new Error(`Can't find PostgreSQL 15's "${name}". Install it (brew install postgresql@15) or set DEMO_PG_BINDIR to its bin folder.`);
+}
+
+const dataDir = (): string => join(process.cwd(), LOCAL.dataDir);
+
+/** The shell's settings without PostgreSQL's own, which could send a command to another server. */
+const shellEnv = (): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("PG") && !k.startsWith("POSTGRES_"))) as NodeJS.ProcessEnv;
+
+/** For PostgreSQL's own programs. On macOS they refuse to start in a shell without a language setting, as some editors open. */
+const pgEnv = (): NodeJS.ProcessEnv => ({ ...shellEnv(), LC_ALL: "en_US.UTF-8" });
+
+/** True when any PostgreSQL server answers on the demo port, this project's or not. */
+const portAnswers = (): boolean => spawnSync(pgBin("pg_isready"), ["-h", "127.0.0.1", "-p", String(LOCAL.port)], { stdio: "ignore", env: pgEnv() }).status === 0;
+
+/** True when the server in this project's own folder is running. */
+const dbRunning = (): boolean => existsSync(join(dataDir(), "PG_VERSION")) && spawnSync(pgBin("pg_ctl"), ["-D", dataDir(), "status"], { stdio: "ignore", env: pgEnv() }).status === 0 && portAnswers();
+
+function refuseOtherServer(): void {
+  if (portAnswers()) throw new Error(`Another database server is using port ${LOCAL.port}. It is not this project's demo database; stop it first.`);
+}
+
+/** Launch the isolated cluster, bound to localhost on the demo port, with its socket inside the data folder. */
+function startServer(): void {
+  const dir = dataDir();
+  run(pgBin("pg_ctl"), ["-D", dir, "-l", join(dir, "server.log"), "-w", "-o", `-p ${LOCAL.port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=${dir}`, "start"], pgEnv());
+}
+
+/** Start the project-local demo database if it is not already up. */
+function dbUp(): void {
+  if (!existsSync(join(dataDir(), "PG_VERSION"))) throw new Error(`No demo database at ${LOCAL.dataDir}. Run "npm run demo:setup-local" first.`);
+  if (dbRunning()) return console.log(`Demo database already running on 127.0.0.1:${LOCAL.port}.`);
+  refuseOtherServer();
+  startServer();
+  console.log(`Demo database up on 127.0.0.1:${LOCAL.port}. Stop it with "npm run demo:db-down".`);
+}
+
+/** Stop the project-local demo database if it is running. */
+function dbDown(): void {
+  if (!dbRunning()) return console.log("Demo database is not running.");
+  run(pgBin("pg_ctl"), ["-D", dataDir(), "stop", "-m", "fast", "-s"], pgEnv());
+  console.log("Demo database stopped.");
+}
 const DIST = ".next-demo";
 const TEST_PORT = "3201";
 
@@ -33,8 +91,7 @@ function demoEnv(extra: Env = {}): NodeJS.ProcessEnv {
   const known = [".env.example", ".env", ".env.local", ".env.development", ".env.production"].flatMap((f) => Object.keys(readEnv(f)));
   const optional = [...readFileSync(".env.example", "utf8").matchAll(/^#?\s*([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]);
   const blank = Object.fromEntries([...known, ...optional, "VERCEL_ENV", "DIRECT_URL", "DEMO_DATABASE", "DEMO_SITE"].map((k) => [k, ""]));
-  const shell = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("PG") && !k.startsWith("POSTGRES_")));
-  return { ...shell, ...blank, NEXT_DIST_DIR: DIST, AUTH_TRUST_HOST: "true", ...demo, ...extra } as unknown as NodeJS.ProcessEnv;
+  return { ...shellEnv(), ...blank, NEXT_DIST_DIR: DIST, AUTH_TRUST_HOST: "true", ...demo, ...extra } as unknown as NodeJS.ProcessEnv;
 }
 
 function checked(extra: Env = {}): NodeJS.ProcessEnv {
@@ -47,6 +104,11 @@ function checked(extra: Env = {}): NodeJS.ProcessEnv {
     const value = env[name] ?? "";
     if (value.length < 12) problems.push(`${name} is missing or shorter than 12 characters.`);
     else if (Object.values({ ...readEnv(".env"), ...readEnv(".env.local") }).includes(value)) problems.push(`${name} is also used in another environment.`);
+  }
+  // On this computer only the server in this project's folder counts, never another one that uses its port.
+  if (isLocalDemo(env)) {
+    problems.push(...localDemoProblems(env, LOCAL_ID));
+    if (!dbRunning()) problems.push('The demo database is not running. Start it with "npm run demo:db-up".');
   }
   if (problems.length > 0) throw new Error(`Refusing to run:\n- ${problems.join("\n- ")}`);
   console.log(`Demo database: ${env.DEMO_DATABASE}`);
@@ -62,6 +124,7 @@ async function query<T>(env: NodeJS.ProcessEnv, work: (client: pg.Client) => Pro
   const client = new pg.Client({ connectionString: env.DIRECT_URL });
   await client.connect();
   try {
+    if (isLocalDemo(env)) await assertOwnDemoServer(client, dataDir());
     return await work(client);
   } finally {
     await client.end();
@@ -82,25 +145,42 @@ async function openTables(client: pg.Client): Promise<string[]> {
 
 function setupLocal(): void {
   if (existsSync(FILE)) throw new Error(`${FILE} already exists; not replacing it.`);
+  const dir = dataDir();
+  if (existsSync(dir)) throw new Error(`${LOCAL.dataDir} already exists. Delete that folder to start over, or run "npm run demo:db-up".`);
+  refuseOtherServer();
   const secret = () => randomBytes(24).toString("base64url");
   const password = secret();
-  execFileSync(
-    "docker",
-    ["run", "--detach", "--pull", "never", "--name", LOCAL.container, "--memory", "512m", "--publish", `127.0.0.1:${LOCAL.port}:5432`, "--env", "POSTGRES_PASSWORD", LOCAL.image],
-    { env: { ...process.env, POSTGRES_PASSWORD: password }, stdio: ["ignore", "ignore", "inherit"] },
-  );
-  const url = `postgresql://postgres:${password}@127.0.0.1:${LOCAL.port}/postgres`;
-  const values: Env = {
-    DEMO_DATABASE: `local:${LOCAL.port}/postgres`,
-    DATABASE_URL: `"${url}"`,
-    DIRECT_URL: `"${url}"`,
-    AUTH_SECRET: secret(),
-    CRON_SECRET: secret(),
-    DEMO_PASSWORD: secret(),
-  };
-  const text = readFileSync("scripts/demo/env.example", "utf8").replace(/^([A-Z_]+)=.*$/gm, (line, key: string) => (key in values ? `${key}=${values[key]}` : line));
-  writeFileSync(FILE, text, { mode: 0o600, flag: "wx" });
-  console.log(`Created ${FILE} and the database container "${LOCAL.container}". Wait a few seconds, then run "npm run demo:migrate".`);
+
+  // Initialise an isolated PostgreSQL 15 cluster inside the project (never the shared server on 5432).
+  const pwFile = join(tmpdir(), `demo-pw-${randomBytes(8).toString("hex")}`);
+  writeFileSync(pwFile, password, { mode: 0o600 });
+  try {
+    run(pgBin("initdb"), ["-D", dir, "-U", "postgres", "--auth=scram-sha-256", `--pwfile=${pwFile}`, "--encoding=UTF8"], pgEnv());
+    startServer();
+
+    // Recreate Supabase's web-API roles so demo:migrate's lock-down check stays meaningful (plain Postgres has none).
+    run(pgBin("psql"), ["-X", "-v", "ON_ERROR_STOP=1", "-h", "127.0.0.1", "-p", String(LOCAL.port), "-U", "postgres", "-d", "postgres", "-f", "scripts/demo/roles.sql"], { ...pgEnv(), PGPASSWORD: password });
+
+    const url = `postgresql://postgres:${password}@127.0.0.1:${LOCAL.port}/postgres`;
+    const values: Env = {
+      DEMO_DATABASE: LOCAL_ID,
+      DATABASE_URL: `"${url}"`,
+      DIRECT_URL: `"${url}"`,
+      AUTH_SECRET: secret(),
+      CRON_SECRET: secret(),
+      DEMO_PASSWORD: secret(),
+    };
+    const text = readFileSync("scripts/demo/env.example", "utf8").replace(/^([A-Z_]+)=.*$/gm, (line, key: string) => (key in values ? `${key}=${values[key]}` : line));
+    writeFileSync(FILE, text, { mode: 0o600, flag: "wx" });
+  } catch (error) {
+    // The password would be lost, so a half-made database is useless. This run created the folder, so it can go.
+    if (dbRunning()) dbDown();
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  } finally {
+    rmSync(pwFile, { force: true });
+  }
+  console.log(`Created ${FILE} and a native demo database in ${LOCAL.dataDir}, running on 127.0.0.1:${LOCAL.port}. Run "npm run demo:migrate" next; stop the database later with "npm run demo:db-down".`);
 }
 
 async function migrate(env: NodeJS.ProcessEnv): Promise<void> {
@@ -118,13 +198,16 @@ const seed = (env: NodeJS.ProcessEnv) =>
   // `react-server` lets the seed use the app's own server code, so its orders follow the real rules.
   run("npx", ["tsx", "--conditions=react-server", "scripts/demo/seed.ts"], { ...env, DATABASE_URL: env.DIRECT_URL });
 
+/** The value after --confirm-db: a hosted demo database has to be named again before it is erased. */
+function confirmed(): string | undefined {
+  const at = process.argv.indexOf("--confirm-db");
+  return at === -1 ? undefined : process.argv[at + 1];
+}
+
 async function reset(env: NodeJS.ProcessEnv): Promise<void> {
   if (!process.argv.includes("--yes")) throw new Error(`This erases every row in ${env.DEMO_DATABASE}. Add -- --yes to go on.`);
   await query(env, async (client) => {
-    // Only a database this script filled: its admin is a made-up address no other site has.
-    const { rowCount } = await client.query(`SELECT 1 FROM "User" WHERE email = 'admin@demo.acyncravers.invalid'`);
-    const { rows } = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM "User"`);
-    if (rowCount !== 1 && rows[0].n > 0) throw new Error("This database has users but no demo admin. Not erasing it.");
+    await assertDemoErasable(client, { id: env.DEMO_DATABASE ?? "", confirm: confirmed(), adminEmail: ADMIN_EMAIL });
     const { rows: tables } = await client.query<{ t: string }>(`SELECT quote_ident(tablename) AS t FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`);
     await client.query(`TRUNCATE ${tables.map((r) => `public.${r.t}`).join(", ")}`);
   });
@@ -151,6 +234,8 @@ async function check(env: NodeJS.ProcessEnv): Promise<void> {
 async function main() {
   const command = process.argv[2];
   if (command === "setup-local") return setupLocal();
+  if (command === "db-up") return dbUp();
+  if (command === "db-down") return dbDown();
   const env = checked();
   switch (command) {
     case "check":

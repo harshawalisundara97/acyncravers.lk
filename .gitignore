@@ -18,6 +18,7 @@
 /.next/
 /.next-e2e/
 /.next-demo/
+/.pgdata-demo/
 /out/
 
 # production

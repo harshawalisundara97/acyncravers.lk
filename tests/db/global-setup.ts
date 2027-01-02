@@ -1,10 +1,12 @@
 import { execSync } from "node:child_process";
 import pg from "pg";
+import { assertLocalServer } from "../../src/lib/local-server.mjs";
 import { testDatabaseUrl } from "./test-database";
 
 /** Recreates the test database with every migration applied, as `prisma migrate deploy` would in production. */
 export default async function setup() {
   const url = testDatabaseUrl();
+  await assertLocalServer(url);
   const admin = new URL(url);
   const name = admin.pathname.slice(1);
   admin.pathname = "/postgres";

@@ -1,3 +1,5 @@
+import { LOCAL_HOSTS } from "./local-database.mjs";
+
 /**
  * Demo copy of the site (Supabase, docs/testing/SUPABASE_DEMO_SETUP_REPORT.md). Everything here is off unless
  * DEMO_SITE=true, which Production never sets. Its job is to make a mix-up of databases impossible: a demo copy
@@ -8,8 +10,6 @@ type Env = Record<string, string | undefined>;
 export function isDemoSite(env: Env = process.env): boolean {
   return env.DEMO_SITE === "true";
 }
-
-const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
 /**
  * Short name of a database a demo may use: the Supabase project ref, or `local:<port>/<database>` for one on this

@@ -5,10 +5,10 @@
 
 ## Resume here
 
-**CURRENT TASK:** none in progress. TASK-079 (admins find a phone number typed as 07…) is finished, and no READY task is left.
+**CURRENT TASK:** none in progress. TASK-081 (no Docker on this computer, safer database commands with [known limits](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md#limits-what-is-not-protected)) is finished but **not committed**: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md). No READY task is left.
 
 **NEXT ACTION**
-1. Run `git status -sb`. Everything up to TASK-079 is in `ae89f8c`, on GitHub too. The limit of 4 unit test workers (`vitest.config.mts`) followed in `f915534`. Ask the owner before committing or pushing.
+1. Run `git status -sb`. TASK-081 waits for the owner's review and commit. Everything up to TASK-079 is in `ae89f8c`, on GitHub too. The limit of 4 unit test workers (`vitest.config.mts`) followed in `f915534`. Ask the owner before committing or pushing.
 2. Ask the owner for one of the BLOCKED items, or to approve an idea from the BACKLOG.
 3. Check free disk space before builds: the computer's disk was full on 2027-01-02 and stopped one test run.
 
@@ -24,7 +24,7 @@
 
 ## Last verified checkpoint
 
-2027-01-02, `cdb8660` plus TASK-072, TASK-006, TASK-073, TASK-075 and TASK-077 to TASK-079: every check passes. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
+2027-01-02, `6bcc212` plus TASK-081 with the fixes of AUD-020: every check passes, with Docker closed. Not repeated since: a real `demo:reset`. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
 
 The browser test builds the site itself and takes about a minute. Run it alone: the build needs the memory.
 
@@ -34,6 +34,7 @@ Not verified: the workflows on GitHub since they changed (they run only after a 
 
 | Date | What | Commit |
 |---|---|---|
+| 2027-01-02 | TASK-081: no Docker needed here; the project's own commands that erase data check the address and the server first; limits in the report | not committed |
 | 2027-01-02 | TASK-079: admins find a phone number however it is typed | `ae89f8c` |
 | 2027-01-02 | TASK-078: card checkouts and slips sent together can no longer double or change a plan | `ae89f8c` |
 | 2027-01-02 | TASK-077: cart total and "Sell with us" text verified and tested | `ae89f8c` |

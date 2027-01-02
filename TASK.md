@@ -164,6 +164,12 @@ None. Every approved task left is waiting for the owner, below.
 - **Why:** A fuller shop at launch.
 - **Done when:** every published product has permitted photos, a confirmed price and a confirmed supplier.
 
+### TASK-082 — Use one PostgreSQL version everywhere
+- **Status:** BLOCKED (owner: which version Neon runs, shown in its console) · **Priority:** P2 · **Depends on:** — · **Was:** —
+- **What:** This computer runs PostgreSQL 15, GitHub's checks run 16, and Neon's version is not recorded. Write it down, then bring the other two to the same major version if they differ. Evidence: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md), section 5.
+- **Why:** A migration could pass here and behave differently in Production. No such fault has been seen.
+- **Done when:** the three versions are recorded and match, or a difference is accepted in DECISIONS.md.
+
 ## Ideas: BACKLOG (not approved)
 
 From the [marketplace benchmark](docs/MARKETPLACE_BENCHMARK_REPORT.md), in suggested order. The link in the last column holds the reason, technical notes and acceptance criteria. Priorities here are the benchmark's: P1 first growth stage, P2 later, P3 optional or unsuitable. Shared rules and tests: [roadmap](docs/MARKETPLACE_FEATURE_ROADMAP.md). Split size L and XL before starting.
@@ -220,6 +226,7 @@ From the [marketplace benchmark](docs/MARKETPLACE_BENCHMARK_REPORT.md), in sugge
 
 | ID | Title | Date | Notes |
 |---|---|---|---|
+| TASK-081 | Work without Docker, and check the database before a project command erases it | 2027-01-02 | Includes MIG-010. `src/lib/local-database.mjs`, `src/lib/local-server.mjs`, `scripts/demo/cli.ts`. AUD-019, AUD-020, [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md). Left open: TASK-082 |
 | TASK-079 | Let admins find a phone number typed as 07… | 2027-01-02 | Orders and users; `phoneMatches` in `src/lib/search.ts`. AUD-018 |
 | TASK-078 | Check card checkouts started at the same moment | 2027-01-02 | The faults were real. Checkouts and slips now check and save under the same locks (`lockSubscriptionState`); `tests/db/card-checkout.test.ts`. AUD-017 |
 | TASK-077 | Verify the cart total and the "Sell with us" text | 2027-01-02 | Both were right; no app code changed. `cart-summary.test.tsx`, `tests/db/become-a-vendor.test.ts`. AUD-016. Left open: TASK-080 |

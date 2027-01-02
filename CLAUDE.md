@@ -37,6 +37,7 @@ Package manager: npm.
 - Cache Components is on: no `new Date()`/random/uncached data in prerendered components (use `"use cache"` or dynamic access).
 
 ## Restrictions
+- No Docker on this computer. A command that can erase a database must check its target with `src/lib/local-database.mjs` and `src/lib/local-server.mjs` (the demo: `src/lib/demo-reset.ts`). Never run Prisma with another `--config` file: it skips these checks.
 - Never commit secrets; keep them in `.env` (gitignored), document keys in `.env.example`.
 - Verify PayHere webhook signatures (`md5sig`) before changing any payment/subscription state.
 - Live card checkout stays locked (`LIVE_CARD_PAYMENTS_APPROVED`) until PayHere confirms a marketplace model (docs/PAYHERE_MARKETPLACE_QUESTIONS.md).

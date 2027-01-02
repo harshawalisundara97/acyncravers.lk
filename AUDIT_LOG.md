@@ -35,11 +35,27 @@ Start here. Skip an area whose files have not changed since its last check: `git
 | Accessibility | `src/components` | UNVERIFIED | AUD-001, AUD-004 | Contrast and screen readers NOT INSPECTED |
 | Performance | — | OPEN | AUD-001 | TASK-022; load: TASK-023 |
 | Safari, Firefox, real phones | — | NOT INSPECTED | — | TASK-023, TASK-017 |
+| Local databases and their commands | `src/lib/local-database.mjs`, `prisma.config.ts`, `tests/db`, `e2e`, `scripts/demo` | FIXED within limits | AUD-020, AUD-019 | Another `--config` file typed by hand, and other tools: [limits](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md#limits-what-is-not-protected). Versions differ: TASK-082 |
 | Demo site on hosted Supabase | `scripts/demo` | UNVERIFIED | AUD-005 (local only) | TASK-071 |
 
 ## 2. Audits
 
 Newest first. Entries before AUD-006 were written on 2027-01-02 from the linked reports; their checks were not repeated.
+
+### AUD-020 — Ways around the database checks · COMPLETED
+- **Date, source:** 2027-01-02, AUD-019's source after a review by the owner's request. **Task:** TASK-081.
+- **Scope:** every way to point a command that erases data at another database: address forms, options, settings files, tunnels, and the demo reset.
+- **Found:** `--url`, and `--config` between the command words, went past the check; `db execute` was not covered; a tunnel looked local; `demo:reset` accepted a database without users. No database was harmed.
+- **Fixed and verified:** each has a regression test with made-up connections; a relay to a real local server is refused.
+- **Not closed:** another `--config` file typed by hand, and tools outside this project. Full list: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md#limits-what-is-not-protected).
+- **Not covered:** the check on GitHub's own servers, a hosted demo, and a real `demo:reset` since the change.
+
+### AUD-019 — Docker and local databases · COMPLETED
+- **Date, source:** 2027-01-02, `6bcc212` plus MIG-010 and TASK-081. **Task:** TASK-081. Detail: [report](docs/testing/DOCKER_FREE_MIGRATION_REPORT.md).
+- **Scope:** every use of Docker in the repository, and every command that can erase a database. Nothing hosted was read.
+- **Checks:** all suites and the whole demo cycle with Docker closed; each refusal tried through the real command.
+- **Found:** commands that could erase a database did not all check which one. The demo server did not start in a shell without a language setting. Fixed, but the database checks were **incomplete** → AUD-020.
+- **Not covered:** Neon's PostgreSQL version → TASK-082. Docker's own list of this project's container, because its engine was not started.
 
 ### AUD-018 — Phone numbers in admin search · COMPLETED
 - **Date, source:** 2027-01-02, the source of AUD-017 plus TASK-079. **Task:** TASK-079.
@@ -190,6 +206,14 @@ An old pass is history, not proof: it holds only while the source, packages and 
 
 | Date | Source | Suite (command) | Passed | Failed | Skipped | Notes |
 |---|---|---|---|---|---|---|
+| 2027-01-02 | + AUD-020 fixes | Browser (`npm run test:e2e`), demo journey | 2 | 0 | 0 | On a temporary server and a copy of the project; no existing database used |
+| 2027-01-02 | + AUD-020 fixes | Database (`npm run test:db`) | 131 | 0 | 0 | 2 new; temporary server |
+| 2027-01-02 | + AUD-020 fixes | Unit (`npm test`) | 931 | 0 | 0 | 89 files |
+| 2027-01-02 | + AUD-020 fixes | Lint, types, `npm run build` | 3 | 0 | 0 | |
+| 2027-01-02 | + TASK-081 | Browser (`npm run test:e2e`), demo (`npm run demo:test`) | 2 | 0 | 0 | Docker closed. "+ TASK-081" means `6bcc212` plus MIG-010 and TASK-081 |
+| 2027-01-02 | + TASK-081 | Database (`npm run test:db`) | 129 | 0 | 0 | |
+| 2027-01-02 | + TASK-081 | Unit (`npm test`) | 907 | 0 | 0 | 7 new |
+| 2027-01-02 | + TASK-081 | Lint, types, `npm run build` | 3 | 0 | 0 | |
 | 2027-01-02 | + TASK-079 | Browser (`npm run test:e2e`) | 1 | 0 | 0 | |
 | 2027-01-02 | + TASK-079 | Database (`npm run test:db`) | 129 | 0 | 0 | 24 new |
 | 2027-01-02 | + TASK-079 | Unit (`npm test`) | 900 | 0 | 0 | |
