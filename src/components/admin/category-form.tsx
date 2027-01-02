@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { createCategory, deleteCategory, updateCategory, type FormState } from "@/lib/admin/actions";
 
@@ -27,7 +28,7 @@ export function CategoryForm({
 
   return (
     <div className="space-y-2">
-      <form action={save} className="grid gap-3 sm:grid-cols-[2fr_2fr_2fr_1fr_auto] sm:items-end">
+      <form action={save} onReset={keepRefusedInput(state)} className="grid gap-3 sm:grid-cols-[2fr_2fr_2fr_1fr_auto] sm:items-end">
         {category && <input type="hidden" name="id" value={category.id} />}
         <div className="space-y-1">
           <Label htmlFor={`name-${key}`}>Name</Label>

@@ -17,12 +17,12 @@ Start here. Skip an area whose files have not changed since its last check: `git
 | Attempt limits | `src/lib/rate-limit` | FIXED | AUD-004 | — |
 | Shop application and approval | `src/lib/vendors` | FIXED | AUD-003, AUD-004 | Real document upload UNVERIFIED: TASK-009 |
 | Plans and bank slips | `src/lib/subscriptions` | OPEN | AUD-009 (slip submission only), AUD-003 | TASK-072 |
-| Products and stock | `src/lib/products` | FIXED | AUD-003 | Form check of every field: TASK-005 |
+| Products and stock | `src/lib/products` | FIXED | AUD-010 (forms), AUD-003 | — |
 | Storefront, search, status codes | `src/lib/storefront`, `src/lib/search.ts` | FIXED | AUD-008, AUD-004 | Admin search: TASK-075 |
 | Cart, checkout, orders | `src/lib/checkout`, `src/lib/orders` | FIXED | AUD-003 | — |
 | Commission, ledger, returns | `src/lib/finance`, `src/lib/returns` | PASSED | AUD-002 | Money rules to confirm: TASK-014 |
 | Coupons | `src/lib/coupons` | PASSED | AUD-002 | A valid code in the browser: NOT INSPECTED |
-| Rentals and bookings | `src/lib/rentals`, `src/lib/bookings` | UNVERIFIED | Unit tests, AUD-008 (pages open) | No audit of the booking journey. TASK-005, TASK-026 |
+| Rentals and bookings | `src/lib/rentals`, `src/lib/bookings` | UNVERIFIED | AUD-010 (forms), AUD-008 (pages open) | No audit of the booking journey. TASK-026 |
 | Events, Lost & Found | `src/lib/events`, `src/lib/lost-found` | UNVERIFIED | AUD-004 (search, dates) | Real photos: TASK-009 |
 | Card payments | `src/lib/payhere` | UNVERIFIED | AUD-002 (live lock, signature unit tests) | Never run against PayHere: TASK-026 |
 | SMS and email | `src/lib/notifications` | UNVERIFIED | AUD-004 (test mode) | Never sent for real: TASK-010 |
@@ -40,6 +40,13 @@ Start here. Skip an area whose files have not changed since its last check: `git
 ## 2. Audits
 
 Newest first. Entries before AUD-006 were written on 2027-01-02 from the linked reports; their checks were not repeated.
+
+### AUD-010 — Refused saves in forms · COMPLETED
+- **Date, source:** 2027-01-02, `36bb91e` plus TASK-005. **Task:** TASK-005.
+- **Scope:** every form with typed or chosen input that did not already guard against React's reset. Forms fixed earlier (checkout, product, event, Lost & Found post and reply, shop application, `ActionForm`) were not tested again one by one.
+- **Checks:** a component test fills every field and has the save refused twice, 22 cases; coupon, category and plan forms also after a successful save. With the fix switched off, 24 of 25 tests fail. In Chromium on a production build, with real refusals: sign-in, category, coupon and rental, the last three also at 360 and 1280 px.
+- **Found:** far more than the three forms suspected. Rental visibility and coupon type went back to their first option while another was chosen; the plan on a bank slip, the cash collector on an order, and typed fields in most other forms were reset or wiped. **Fixed and verified.** Booking requests already passed. Order lookup sends typed values back from its real action, so it was probably safe before; that was read in the code, not tested.
+- **Not covered:** choices inside a rental's booking journey beyond its forms (section 5).
 
 ### AUD-009 — Audit baseline · COMPLETED
 - **Date, source:** 2027-01-02, `a378c90` plus uncommitted TASK-002 to TASK-004.
@@ -79,7 +86,7 @@ Newest first. Entries before AUD-006 were written on 2027-01-02 from the linked 
 ### AUD-003 — Seller to customer simulation · COMPLETED
 - **Date, source:** 2026-12-29 on `30f400b`, repeated 2026-12-30 after the fixes committed as `ca38888`.
 - **Scope:** application, approval, plan, product, search, cash-on-delivery order, delivery, cash record; desktop and phone size; simulated uploads.
-- **Result:** 72 of 80 checks passed, then 79. All nine defects are now fixed and verified: [defects](docs/testing/E2E_MARKETPLACE_DEFECTS.md). Same cause in forms not yet checked → TASK-005. Two layout remarks → TASK-076.
+- **Result:** 72 of 80 checks passed, then 79. All nine defects are now fixed and verified: [defects](docs/testing/E2E_MARKETPLACE_DEFECTS.md). Same cause in other forms → TASK-005, fixed. Two layout remarks → TASK-076.
 - **Not inspected:** returns, valid coupons, cash collected by a courier, free delivery. Detail: [simulation](docs/testing/E2E_MARKETPLACE_SELLER_TO_CUSTOMER_SIMULATION.md).
 
 ### AUD-002 — Cash-on-delivery accounting · COMPLETED
@@ -125,6 +132,9 @@ An old pass is history, not proof: it holds only while the source, packages and 
 
 | Date | Source | Suite (command) | Passed | Failed | Skipped | Notes |
 |---|---|---|---|---|---|---|
+| 2027-01-02 | `36bb91e` + TASK-005 | Browser (`npm run test:e2e`) | 1 | 0 | 0 | 10 min, run alone |
+| 2027-01-02 | `36bb91e` + TASK-005 | Unit (`npm test`) | 859 | 0 | 0 | 84 files |
+| 2027-01-02 | `36bb91e` + TASK-005 | Lint, types, `npm run build` | 3 | 0 | 0 | Database tests not repeated: no query, action or schema changed |
 | 2027-01-02 | TASK-004 state | Browser, run 2 (`npm run test:e2e`) | 1 | 0 | 0 | 6.8 min, run alone. Includes the new 404 step |
 | 2027-01-02 | TASK-004 state | Browser, run 1 (`npm run test:e2e`) | 0 | 1 | 0 | Sign-out passed the 60 s limit while the development server compacted its cache (25 s). → TASK-073 |
 | 2027-01-02 | TASK-004 state | Database (`npm run test:db`) | 65 | 0 | 0 | Three passes in a row, alone. Before that one 5 s timeout while other suites ran → TASK-073 |
@@ -138,7 +148,6 @@ Older results are in the linked reports.
 ## 5. Recommended next audit steps
 
 1. After the next push: read the first GitHub run of the changed workflows.
-2. With TASK-005: every form, which also covers rentals, coupons and bookings.
-3. Booking journey from request to handover, never audited as a whole.
-4. Contrast and screen reader check of the shop, cart and checkout.
-5. With TASK-008: everything that needs a hosted database.
+2. Booking journey from request to handover, never audited as a whole.
+3. Contrast and screen reader check of the shop, cart and checkout.
+4. With TASK-008: everything that needs a hosted database.

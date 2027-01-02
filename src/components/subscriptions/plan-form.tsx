@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { createPlan, deletePlan, updatePlan, type FormState } from "@/lib/subscriptions/actions";
 
@@ -35,7 +36,7 @@ export function PlanForm({ plan }: { plan?: PlanValues }) {
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      <form action={save} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <form action={save} onReset={keepRefusedInput(state)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {plan && <input type="hidden" name="id" value={plan.id} />}
         <Field name="name" id={`${prefix}name`} label="Name" defaultValue={plan?.name} inputMode="text" maxLength={40} />
         <Field name="slug" id={`${prefix}slug`} label="Slug" defaultValue={plan?.slug} inputMode="text" maxLength={40} />

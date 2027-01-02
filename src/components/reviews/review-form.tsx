@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { keepInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { textareaClass } from "@/components/vendors/vendor-application-form";
 import { submitReview, type ReviewFormState } from "@/lib/reviews/actions";
@@ -25,7 +26,7 @@ export function ReviewForm({
   const editing = Boolean(initial) || state?.ok;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} onReset={keepInput} className="flex flex-col gap-4">
       <input type="hidden" name="productId" value={productId} />
       <fieldset>
         <legend className="text-sm font-medium">Your rating</legend>

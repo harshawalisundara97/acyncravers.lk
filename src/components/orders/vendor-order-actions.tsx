@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { selectClass } from "@/components/ui/select-class";
 import type { CodCollector, VendorOrderStatus } from "@/generated/prisma/enums";
@@ -38,7 +39,7 @@ export function VendorOrderActions({
       )}
 
       {next.includes("SHIPPED") && (
-        <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <form action={formAction} onReset={keepRefusedInput(state)} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="to" value="SHIPPED" />
           <div className="flex flex-1 flex-col gap-1.5">
@@ -80,6 +81,7 @@ export function VendorOrderActions({
       {next.includes("CANCELLED") && (
         <form
           action={formAction}
+          onReset={keepRefusedInput(state)}
           className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end"
           onSubmit={(e) => {
             if (!window.confirm(status === "SHIPPED" ? "Only do this when the parcel is back with you. The items go back into stock. Continue?" : "Cancel this order? The items go back into stock. This can't be undone.")) e.preventDefault();

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { cn } from "@/lib/utils";
 
 type State = { error?: string; ok?: boolean } | undefined;
@@ -34,10 +35,7 @@ export function ActionForm({
       onSubmit={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();
       }}
-      onReset={(e) => {
-        // React resets the form after every action; keep the input when it was refused.
-        if (!state?.ok) e.preventDefault();
-      }}
+      onReset={keepRefusedInput(state)}
       className={cn("flex flex-col items-start gap-3", className)}
     >
       {children}

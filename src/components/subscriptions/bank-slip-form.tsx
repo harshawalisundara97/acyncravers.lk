@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { ImageUpload, type UploadedImage } from "@/components/uploads/image-upload";
 import { submitBankSlip, type FormState } from "@/lib/subscriptions/actions";
 
@@ -19,7 +20,7 @@ export function BankSlipForm({ plans, defaultPlanId, lockedPlanId }: { plans: Pl
   }
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} onReset={keepRefusedInput(state)} className="space-y-6">
       <input
         type="hidden"
         name="slip"

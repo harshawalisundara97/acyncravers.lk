@@ -1,15 +1,15 @@
 # Progress
 
 > Where the work stands now. The queue is [TASK.md](TASK.md); the rules are in [CLAUDE.md](CLAUDE.md).
-> **Last updated:** 2027-01-02 · **Based on:** `a378c90` on `main`
+> **Last updated:** 2027-01-02 · **Based on:** `36bb91e` on `main`
 
 ## Resume here
 
-**CURRENT TASK:** none in progress. TASK-002, TASK-003 and TASK-004 are finished, and the audit log is set up.
+**CURRENT TASK:** none in progress. TASK-005 (forms keep their input) is finished.
 
 **NEXT ACTION**
-1. Run `git status -sb`. Unpushed commits, or uncommitted files from that work, need the owner's approval to commit or push.
-2. Start TASK-005 (keep what people chose when a form is refused).
+1. Run `git status -sb`. TASK-005 is committed on this computer. The owner keeps the commits on this computer: do not push unless asked to.
+2. Start TASK-072 (two bank slips sent at the same moment).
 
 **Blocked on the owner:** see the BLOCKED part of [TASK.md](TASK.md). The first three are TASK-007 (owner item P0-1), TASK-008 (Preview database) and the slow outside items: domain, business registration, lawyer, Cloudinary, Notify.lk and Resend accounts.
 
@@ -23,9 +23,9 @@
 
 ## Last verified checkpoint
 
-2027-01-02, `a378c90` plus TASK-002 to TASK-004: every check passes. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
+2027-01-02, `36bb91e` plus TASK-005: every check run passes. Results, failures and what was not covered: [AUDIT_LOG.md](AUDIT_LOG.md#4-test-results).
 
-Run the browser and database tests alone: on a busy computer they can pass their time limits (TASK-073). The browser test takes 5 to 7 minutes.
+Run the browser and database tests alone: on a busy computer they can pass their time limits (TASK-073). The browser test takes 5 to 10 minutes.
 
 Not verified: the workflows on GitHub since they changed (they run only after a push), and the deploy workflow as a whole (needs the setup in [CI_CD.md](docs/CI_CD.md)).
 
@@ -33,10 +33,11 @@ Not verified: the workflows on GitHub since they changed (they run only after a 
 
 | Date | What | Commit |
 |---|---|---|
-| 2027-01-02 | Audit log: coverage, findings and test results kept in the repository | not committed when written |
-| 2027-01-02 | TASK-004: real 404 for storefront pages that do not exist | not committed when written |
-| 2027-01-01 | TASK-003: launch checklist matches reality (documents only) | not committed when written |
-| 2027-01-01 | TASK-002: package security updates; Prisma stays on version 7 | not committed when written |
+| 2027-01-02 | TASK-005: forms keep what was typed and chosen when a save is refused | this commit |
+| 2027-01-02 | Audit log: coverage, findings and test results kept in the repository | `36bb91e` |
+| 2027-01-02 | TASK-004: real 404 for storefront pages that do not exist | `36bb91e` |
+| 2027-01-01 | TASK-003: launch checklist matches reality (documents only) | `36bb91e` |
+| 2027-01-01 | TASK-002: package security updates; Prisma stays on version 7 | `36bb91e` |
 | 2027-01-01 | TASK-001: task queue, progress memory, `/idea`, `/continue`, package check, deploy workflow | `a378c90` |
 | 2027-01-01 | Demo site on its own Supabase database, local only | `cd20784` |
 | 2027-01-01 | Search in any word order, dates, robots and sitemap, upload limit | `051179e` |

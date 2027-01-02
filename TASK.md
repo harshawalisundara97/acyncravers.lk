@@ -28,12 +28,6 @@ The only list of work for this project. Rules first, then the queue in order. St
 
 ## Queue: READY
 
-### TASK-005 — Keep what people chose when a form is refused
-- **Status:** READY · **Priority:** P2 · **Depends on:** — · **Was:** defect 6 (other forms)
-- **What:** React resets a form after a server action, so a drop-down can show its first option while another value was chosen. Fixed in checkout, product, event and Lost & Found forms. Still on the old pattern, not yet reproduced: rental (`src/components/rentals/rental-form.tsx`), coupon and admin category forms. Check the review, booking request, plan and bank slip forms too.
-- **Why:** A shop could publish, or price a coupon, differently from what it sees.
-- **Done when:** each form is tested with a refused save and keeps every field and drop-down; a test covers each form that needed a fix.
-
 ### TASK-072 — Stop two bank slips being sent at the same moment
 - **Status:** READY · **Severity:** LOW · **Priority:** P2 · **Depends on:** — · **Audit:** AUD-009
 - **What:** `submitBankSlip` (`src/lib/subscriptions/actions.ts`) counts waiting slips before its transaction, so two requests sent together can both pass the check.
@@ -263,6 +257,7 @@ From the [marketplace benchmark](docs/MARKETPLACE_BENCHMARK_REPORT.md), in sugge
 
 | ID | Title | Date | Notes |
 |---|---|---|---|
+| TASK-005 | Keep what people chose when a form is refused | 2027-01-02 | Shared helper `src/components/ui/keep-input.ts`; `forms-keep-input.test.tsx` covers every form that was left. AUD-010 |
 | TASK-004 | Answer "404 not found" for pages that do not exist | 2027-01-02 | Checked in `src/proxy.ts`; why: [DECISIONS.md](docs/DECISIONS.md). Shops, products, categories, events, rentals |
 | TASK-003 | Bring the launch checklist up to date | 2027-01-01 | Ticks rest on read-only lookups; anything unproven is open. [LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) |
 | TASK-002 | Update packages with published security advisories | 2027-01-01 | `npm audit` finds 0, development tools included. Prisma stays on 7; see `overrides` in [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |

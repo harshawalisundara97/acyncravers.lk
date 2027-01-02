@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AgreeLine } from "@/components/policies/policy-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import {
   signInWithGoogle,
@@ -26,7 +27,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
 
   return (
     <div className="space-y-6">
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} onReset={keepRefusedInput(state)} className="space-y-4">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
         {mode === "sign-up" && (
           <div className="space-y-2">

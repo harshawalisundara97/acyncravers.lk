@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { textareaClass } from "@/components/vendors/vendor-application-form";
 import { rejectPayment, verifyPayment, type FormState } from "@/lib/subscriptions/actions";
 
@@ -20,7 +21,7 @@ export function PaymentReview({ paymentId }: { paymentId: string }) {
           {verifying ? "Verifying…" : "Verify — activate 1 month"}
         </Button>
       </form>
-      <form action={reject} className="space-y-2">
+      <form action={reject} onReset={keepRefusedInput(rejectState)} className="space-y-2">
         <input type="hidden" name="id" value={paymentId} />
         <label htmlFor={`reason-${paymentId}`} className="sr-only">
           Rejection reason

@@ -5,6 +5,7 @@ import { textareaClass } from "@/components/vendors/vendor-application-form";
 import { AgreeLine } from "@/components/policies/policy-links";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { requestBooking, type RequestState } from "@/lib/bookings/actions";
 import { MAX_BOOKING_DAYS, daysLabel, estimateCents, parseDateInput, rentalDays } from "@/lib/bookings/rules";
@@ -44,7 +45,7 @@ export function BookingRequestForm({
   const estimate = days && days <= MAX_BOOKING_DAYS && Number.isInteger(qty) && qty >= 1 ? estimateCents(rental.dailyPriceCents, days, qty) : null;
 
   return (
-    <form action={formAction} className="space-y-4" aria-label="Request booking">
+    <form action={formAction} onReset={keepInput} className="space-y-4" aria-label="Request booking">
       <input type="hidden" name="rentalId" value={rental.id} />
       <input type="hidden" name="returnTo" value={returnTo} />
       <div className="grid gap-4 sm:grid-cols-3">

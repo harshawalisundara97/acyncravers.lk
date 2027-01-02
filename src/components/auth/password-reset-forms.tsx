@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset, resetPassword, type ResetFormState } from "@/lib/auth/password-reset-actions";
 
@@ -32,7 +33,7 @@ export function ForgotPasswordForm() {
     );
   }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={keepRefusedInput(state)} className="space-y-4">
       <p className="text-sm text-muted-foreground">Enter your email and we&apos;ll send you a link to set a new password.</p>
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
@@ -75,7 +76,7 @@ export function ResetPasswordForm() {
     );
   }
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={keepRefusedInput(state)} className="space-y-4">
       <input type="hidden" name="token" value={token} />
       <div className="space-y-2">
         <Label htmlFor="password">New password</Label>

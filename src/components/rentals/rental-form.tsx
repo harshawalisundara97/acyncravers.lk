@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useActionState, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { ImageUpload, type UploadedImage } from "@/components/uploads/image-upload";
 import { textareaClass } from "@/components/vendors/vendor-application-form";
@@ -74,7 +75,7 @@ export function RentalForm({ defaults }: { defaults: RentalFormDefaults }) {
   );
 
   return (
-    <form action={formAction} className="space-y-8">
+    <form action={formAction} onReset={keepInput} className="space-y-8">
       {defaults.id && <input type="hidden" name="id" value={defaults.id} />}
       <input type="hidden" name="images" value={imagesJson} />
 

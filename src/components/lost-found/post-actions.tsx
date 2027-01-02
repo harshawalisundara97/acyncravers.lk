@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import type { LostFoundPostStatus } from "@/generated/prisma/enums";
 import { answerReply, finishPost, updateProof, type FormState } from "@/lib/lost-found/actions";
@@ -81,7 +82,7 @@ export function ProofForm({ postId, proofDetail }: { postId: string; proofDetail
   return (
     <details>
       <summary className="cursor-pointer text-sm text-neon-cyan">Change it</summary>
-      <form action={action} className="mt-3 space-y-2">
+      <form action={action} onReset={keepRefusedInput(state)} className="mt-3 space-y-2">
         <input type="hidden" name="id" value={postId} />
         <Label htmlFor="proofDetail">Private detail</Label>
         <Input id="proofDetail" name="proofDetail" defaultValue={proofDetail} required minLength={5} maxLength={300} />

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import {
   createAdminCoupon,
@@ -29,8 +30,14 @@ export function CouponForm({ scope }: { scope: CouponScope }) {
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      {/* key: a failed submit re-mounts the fields with what was typed (React resets forms after an action) */}
-      <form key={JSON.stringify(values)} action={save} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <form
+        action={save}
+        onReset={(e) => {
+          keepRefusedInput(state)(e);
+          if (state?.ok) setType("PERCENT");
+        }}
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+      >
         <div className="space-y-1">
           <Label htmlFor={`${p}code`}>Code</Label>
           <Input

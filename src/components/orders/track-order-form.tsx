@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { trackOrder, type TrackOrderState } from "@/lib/orders/actions";
 
@@ -10,7 +11,7 @@ import { trackOrder, type TrackOrderState } from "@/lib/orders/actions";
 export function TrackOrderForm() {
   const [state, formAction, pending] = useActionState<TrackOrderState, FormData>(trackOrder, undefined);
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form action={formAction} onReset={keepRefusedInput(state)} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="orderNumber">Order number</Label>
         <Input

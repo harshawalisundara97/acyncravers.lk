@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import { approveVendorApplication, rejectVendorApplication, type FormState } from "@/lib/vendors/actions";
 import { textareaClass } from "./vendor-application-form";
@@ -27,7 +28,7 @@ export function ReviewActions({ vendorId }: { vendorId: string }) {
         </Button>
       </form>
 
-      <form action={reject} className="space-y-3">
+      <form action={reject} onReset={keepRefusedInput(rejectState)} className="space-y-3">
         <input type="hidden" name="vendorId" value={vendorId} />
         <Label htmlFor="reason">Rejection reason (shown to the applicant)</Label>
         <textarea id="reason" name="reason" rows={3} required minLength={5} maxLength={500} className={textareaClass} />

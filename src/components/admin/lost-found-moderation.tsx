@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { textareaClass } from "@/components/vendors/vendor-application-form";
 import { hideLostFoundPost, unhideLostFoundPost, type FormState } from "@/lib/admin/actions";
 
@@ -23,7 +24,7 @@ export function LostFoundModeration({ postId, hidden }: { postId: string; hidden
       ) : (
         <details>
           <summary className="cursor-pointer text-sm text-destructive">Hide this post…</summary>
-          <form action={hide} className="mt-2 space-y-2">
+          <form action={hide} onReset={keepRefusedInput(hideState)} className="mt-2 space-y-2">
             <input type="hidden" name="id" value={postId} />
             <label htmlFor={`hide-post-${postId}`} className="sr-only">
               Reason for hiding

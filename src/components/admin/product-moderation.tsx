@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { textareaClass } from "@/components/vendors/vendor-application-form";
 import { hideProduct, unhideProduct, type FormState } from "@/lib/admin/actions";
 
@@ -23,7 +24,7 @@ export function ProductModeration({ productId, hidden }: { productId: string; hi
       ) : (
         <details>
           <summary className="cursor-pointer text-sm text-destructive">Hide from the storefront…</summary>
-          <form action={hide} className="mt-2 space-y-2">
+          <form action={hide} onReset={keepRefusedInput(hideState)} className="mt-2 space-y-2">
             <input type="hidden" name="id" value={productId} />
             <label htmlFor={`hide-${productId}`} className="sr-only">
               Reason for hiding

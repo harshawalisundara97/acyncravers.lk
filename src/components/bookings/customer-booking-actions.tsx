@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { postToPayhere } from "@/components/subscriptions/payhere-checkout-form";
 import { Button } from "@/components/ui/button";
+import { keepInput } from "@/components/ui/keep-input";
 import { acceptQuote, cancelBooking, type AcceptState, type SimpleState } from "@/lib/bookings/actions";
 import { formatLkr } from "@/lib/subscriptions/rules";
 
@@ -35,7 +36,7 @@ export function CustomerBookingActions({
   return (
     <div className="flex flex-col gap-4">
       {quote && (
-        <form action={acceptAction} className="flex flex-col gap-3">
+        <form action={acceptAction} onReset={keepInput} className="flex flex-col gap-3">
           <input type="hidden" name="bookingNumber" value={bookingNumber} />
           <input type="hidden" name="quotedAt" value={quote.quotedAt} />
           {deposit > 0 && (

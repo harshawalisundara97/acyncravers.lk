@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { textareaClass } from "@/components/vendors/vendor-application-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepRefusedInput } from "@/components/ui/keep-input";
 import { Label } from "@/components/ui/label";
 import type { RentalBookingStatus } from "@/generated/prisma/enums";
 import { completeBooking, declineBooking, markDepositReceived, quoteBooking, type SimpleState } from "@/lib/bookings/actions";
@@ -44,7 +45,7 @@ export function VendorBookingActions({
   return (
     <div className="flex flex-col gap-6">
       {open && (
-        <form action={quoteAction} className="flex flex-col gap-3" aria-label="Quote">
+        <form action={quoteAction} onReset={keepRefusedInput(quoteState)} className="flex flex-col gap-3" aria-label="Quote">
           <input type="hidden" name="id" value={booking.id} />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -72,6 +73,7 @@ export function VendorBookingActions({
       {open && (
         <form
           action={declineAction}
+          onReset={keepRefusedInput(declineState)}
           className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end"
           aria-label="Decline"
           onSubmit={(e) => {
