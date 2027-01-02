@@ -8,7 +8,7 @@
 **CURRENT TASK:** none in progress. TASK-079 (admins find a phone number typed as 07…) is finished, and no READY task is left.
 
 **NEXT ACTION**
-1. Run `git status -sb`. Everything up to TASK-079 is in `ae89f8c`, on GitHub too. The limit of 4 unit test workers (`vitest.config.mts`) is committed on the owner's computer only. Ask the owner before committing or pushing.
+1. Run `git status -sb`. Everything up to TASK-079 is in `ae89f8c`, on GitHub too. The limit of 4 unit test workers (`vitest.config.mts`) followed in `f915534`. Ask the owner before committing or pushing.
 2. Ask the owner for one of the BLOCKED items, or to approve an idea from the BACKLOG.
 3. Check free disk space before builds: the computer's disk was full on 2027-01-02 and stopped one test run.
 
