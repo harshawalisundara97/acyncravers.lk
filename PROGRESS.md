@@ -1,14 +1,14 @@
 # Progress
 
 > Where the work stands now. The queue is [TASK.md](TASK.md); the rules are in [CLAUDE.md](CLAUDE.md).
-> **Last updated:** 2027-01-02 · **Based on:** `cdb8660` on `main`
+> **Last updated:** 2027-01-02 · **Based on:** `ae89f8c` on `main`
 
 ## Resume here
 
 **CURRENT TASK:** none in progress. TASK-079 (admins find a phone number typed as 07…) is finished, and no READY task is left.
 
 **NEXT ACTION**
-1. Run `git status -sb`. TASK-072, TASK-006, TASK-073 to TASK-075 and TASK-077 to TASK-079 are not committed: ask the owner before committing or pushing.
+1. Run `git status -sb`. Everything up to TASK-079 is in `ae89f8c`, on GitHub too. The limit of 4 unit test workers (`vitest.config.mts`) is committed on the owner's computer only. Ask the owner before committing or pushing.
 2. Ask the owner for one of the BLOCKED items, or to approve an idea from the BACKLOG.
 3. Check free disk space before builds: the computer's disk was full on 2027-01-02 and stopped one test run.
 
@@ -34,14 +34,14 @@ Not verified: the workflows on GitHub since they changed (they run only after a 
 
 | Date | What | Commit |
 |---|---|---|
-| 2027-01-02 | TASK-079: admins find a phone number however it is typed | not committed when written |
-| 2027-01-02 | TASK-078: card checkouts and slips sent together can no longer double or change a plan | not committed when written |
-| 2027-01-02 | TASK-077: cart total and "Sell with us" text verified and tested | not committed when written |
-| 2027-01-02 | TASK-075: admin searches find words in any order | not committed when written |
-| 2027-01-02 | TASK-074: the database driver warning comes from Prisma; recorded, no code change | not committed when written |
-| 2027-01-02 | TASK-073: browser test on a production build, fair time limit for database tests | not committed when written |
-| 2027-01-02 | TASK-006: signed-in people are sent on from the sign-in pages | not committed when written |
-| 2027-01-02 | TASK-072: only one bank slip can wait, even when several are sent together | not committed when written |
+| 2027-01-02 | TASK-079: admins find a phone number however it is typed | `ae89f8c` |
+| 2027-01-02 | TASK-078: card checkouts and slips sent together can no longer double or change a plan | `ae89f8c` |
+| 2027-01-02 | TASK-077: cart total and "Sell with us" text verified and tested | `ae89f8c` |
+| 2027-01-02 | TASK-075: admin searches find words in any order | `ae89f8c` |
+| 2027-01-02 | TASK-074: the database driver warning comes from Prisma; recorded, no code change | `ae89f8c` |
+| 2027-01-02 | TASK-073: browser test on a production build, fair time limit for database tests | `ae89f8c` |
+| 2027-01-02 | TASK-006: signed-in people are sent on from the sign-in pages | `ae89f8c` |
+| 2027-01-02 | TASK-072: only one bank slip can wait, even when several are sent together | `ae89f8c` |
 | 2027-01-02 | TASK-005: forms keep what was typed and chosen when a save is refused | `cdb8660` |
 | 2027-01-02 | Audit log: coverage, findings and test results kept in the repository | `36bb91e` |
 | 2027-01-02 | TASK-004: real 404 for storefront pages that do not exist | `36bb91e` |

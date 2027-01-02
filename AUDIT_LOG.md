@@ -81,7 +81,7 @@ Newest first. Entries before AUD-006 were written on 2027-01-02 from the linked 
 - **Found:** the test of parallel password resets passed the 5 s limit in 2 of 2 runs on a loaded computer (load above 40). The browser test ran on `next dev`, whose cache had grown to 1.7 GB.
 - **Fixed and verified:** 30 s limit for database tests, and a production build for the browser test. Both suites then passed three times in a row; the database runs had lint and the type check beside them.
 - **Later the same day:** one unit test passed the 5 s limit at a load of 54, so unit tests now get 30 s too; all passed at a load of 43.
-- **Not covered:** unit test files that never start when the computer is overloaded. Seen once (section 4), not reproduced; repeat `npm test` alone if it happens.
+- **Not covered:** unit test files that never start when the computer is overloaded. Seen once (section 4), not reproduced. As a precaution `npm test` now starts at most 4 workers instead of 7 on the owner's computer; 900 of 900 passed in two runs, in about the same time. That this prevents it is not proven; repeat `npm test` alone if it happens.
 
 ### AUD-012 — Sign-in pages while signed in · COMPLETED
 - **Date, source:** 2027-01-02, `cdb8660` plus TASK-072 and TASK-006. **Task:** TASK-006 (DEF-017).
